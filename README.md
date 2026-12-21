@@ -1,6 +1,6 @@
 # Wattline
 
-Live test URL: https://web8080.github.io/Wattline-GPU-Energy-Optimisation/web/
+Live test URL: https://wattline.pages.dev/
 
 Simulated telemetry for evaluation. No real hardware is controlled.
 
