@@ -26,6 +26,15 @@ Trust boundary: only the node agent actuator may write GPU power limits, and
 only after validating a signed, unexpired policy for its node scope. Tenant
 workloads have no path to the actuator.
 
+Evaluation deployment, implemented: the static dashboard in `web/` is
+hosted on Cloudflare Pages, project `wattline`, at
+https://wattline.pages.dev/, deployed by direct upload on 21 December 2026
+with simulated telemetry only. The repository is not yet connected to
+Cloudflare Pages, so dashboard changes need a fresh direct upload until
+that Git connection is authorised. `wrangler.toml` records the project
+name and the `web` output directory. The API is not part of the hosted
+demo.
+
 ## Data model
 
 Tenant, Cluster, Rack, Node, GPUDevice, Workload, TelemetrySample,

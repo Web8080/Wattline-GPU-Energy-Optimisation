@@ -2,7 +2,9 @@
 
 Live test URL: https://wattline.pages.dev/
 
-Simulated telemetry for evaluation. No real hardware is controlled.
+Hosted on Cloudflare Pages, project `wattline`, deployed by direct upload
+of the `web/` contents on 21 December 2026 and verified live. Simulated
+telemetry for evaluation. No real hardware is controlled.
 
 ![Wattline logo](web/assets/logo.svg)
 
@@ -262,13 +264,37 @@ Run the dashboard locally: `python3 scripts/generate_seed.py`, then serve
 
 ## Deployment runbook
 
-Evaluation: GitHub Pages serves `web/` as static files with simulated data.
+Evaluation demo, implemented: Cloudflare Pages project `wattline` serves
+the static dashboard at https://wattline.pages.dev/ with simulated data.
+`wrangler.toml` at the repository root names the project and sets
+`pages_build_output_dir = "web"`. The current deployment was made by direct
+upload on 21 December 2026. The repository is not yet connected to
+Cloudflare Pages, so pushing to GitHub does not update the live demo.
+Until that Git connection is authorised, redeploy after any dashboard
+change as follows:
+
+1. Regenerate the seed if data changed: `python3 scripts/generate_seed.py`.
+2. Zip the contents of `web/` so `index.html` sits at the zip root, for
+   example `cd web && zip -r ../wattline-web.zip .`.
+3. In the Cloudflare dashboard, open Workers & Pages, project `wattline`,
+   create a new deployment and upload the zip.
+4. Verify https://wattline.pages.dev/ returns HTTP 200 and the dashboard
+   loads with its simulated telemetry labelling intact.
+
+With an authenticated Wrangler CLI the equivalent is
+`wrangler pages deploy web --project-name wattline`. Once the Git
+connection is authorised, connect this repository with production branch
+`main`, no build command and output directory `web`, and direct uploads
+are no longer needed.
+
 Container: `Dockerfile` runs the API as a non-root user. Customer deployment
 design: `deploy/kubernetes.yaml` for the control plane with a read-only
 service account, `deploy/grafana-dashboard.json` for Prometheus-backed
 panels, node agent as a DaemonSet after privileged-agent security review.
 Rollback of a deployment is a standard image rollback; GPU caps fail safe
-to the administrator default independently of the control plane.
+to the administrator default independently of the control plane. Rollback
+of the evaluation demo is redeploying the previous upload in Cloudflare
+Pages.
 
 ## Security and hardening
 
