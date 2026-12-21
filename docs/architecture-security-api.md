@@ -1,0 +1,100 @@
+# Wattline architecture, security, API and integrations
+
+Author: Victor Ibhafidon
+Licence: MIT
+Date: 21 December 2026
+
+Labels: Implemented means in this repository and tested. Customer
+deployment design means specified for a customer environment, not running
+here. Roadmap means not yet designed in detail.
+
+## Services and boundaries
+
+Implemented: Python domain core (models, energy accounting, simulator),
+policy engine, bounded controller with simulated actuator, recommendation
+engine, benchmark harness, DCGM Exporter parser, Kubernetes workload join,
+standard-library HTTP API with role checks, static enterprise dashboard.
+
+Customer deployment design: node agent per GPU node (NVML and DCGM reads,
+local guardrails, privileged actuator behind signed policy, local buffer),
+control plane (inventory, policy, optimiser, attribution, reporting, API,
+audit), PostgreSQL for inventory and policy, time-series store for
+telemetry, object storage for benchmark artefacts, Prometheus and Grafana,
+OpenTelemetry traces for control decisions.
+
+Trust boundary: only the node agent actuator may write GPU power limits, and
+only after validating a signed, unexpired policy for its node scope. Tenant
+workloads have no path to the actuator.
+
+## Data model
+
+Tenant, Cluster, Rack, Node, GPUDevice, Workload, TelemetrySample,
+EnergyCounterReading, AttributionRecord, Tariff, CarbonFactor,
+PolicyEnvelope, ControlAction, GuardrailEvent, BenchmarkRun,
+Recommendation, AuditEvent, IntegrationConnection, User, Role.
+
+Invariants: every counter reading stores raw millijoules, source, GPU
+identity and timestamp. Every attribution stores method and basis. Every
+control action stores prior limit, new limit, envelope version, approver
+and rollback outcome.
+
+## API
+
+Implemented in `src/wattline/api.py`. Roles viewer, operator, admin via
+`X-Role` header in evaluation; SSO-issued tokens in customer deployment.
+
+| Route | Role | Purpose |
+|---|---|---|
+| GET /api/health | viewer | Liveness, simulated flag |
+| GET /api/overview | viewer | Fleet KPIs, rack detail, power series |
+| GET /api/fleet | viewer | Per-GPU summaries |
+| GET /api/recommendations | viewer | Exception queue, estimated effects |
+| GET /api/policy | viewer | Current envelope |
+| POST /api/policy | admin | Update envelope, version increments, audited |
+| POST /api/control/apply | admin | Apply cap inside envelope, deny by default |
+| POST /api/control/guardrails | operator | Guardrail check, automatic rollback |
+| POST /api/benchmark | operator | A/B benchmark, simulated and labelled |
+| GET /api/audit | viewer | Audit events |
+
+## Integrations
+
+Implemented: simulated NVML actuator, DCGM Exporter Prometheus text parser,
+Kubernetes pod join reading namespace, tenant label and the nvidia.com/gpu
+limit. Customer deployment design: real NVML reads and envelope-bounded
+writes in root or administrator context, DCGM scrape where the operator
+already runs it, Kubernetes read-only service account, Prometheus metrics
+for Wattline itself, Grafana dashboard definitions in `deploy/`, facility
+power feeds through operator-approved adapters. Roadmap: Slurm, AMD and
+Intel adapters, cloud monitoring read APIs.
+
+## AI and optimisation strategy
+
+Deterministic policy first: envelopes, rollback, protected workloads and
+rack ceilings are explainable rules. Bounded feedback control second, with
+deadband, step limits and cooldown; stability over speed. ML where it earns
+its place: workload classification, anomaly detection for idle or degrading
+GPUs, forecasting with intervals, evaluated on held-out periods per class.
+A model never overrides an envelope or guardrail. No language model is used
+where deterministic software is more appropriate; none is used in this build.
+
+## Security architecture
+
+Implemented: deny-by-default control, observe as default mode, protected
+workloads, canary scope, step and cooldown limits, thermal ceiling, role
+checks on write endpoints, audit events for applied and denied actions,
+simulated data only, no secrets in the repository.
+
+Customer deployment design: SSO and RBAC, tenant row-level isolation,
+signed node policies scoped to cluster, mutual TLS between agent and
+control plane, encryption in transit and at rest, secrets management, rate
+limiting, retention policies, fail-safe return to administrator default on
+agent or controller failure, security review of the privileged agent before
+any control enablement.
+
+## Failure modes
+
+Counter reset reports unavailable, never zero. Stale telemetry rolls back.
+Control plane loss leaves workloads running and caps at the administrator
+default after a grace period. Oscillation is bounded by step, cooldown and
+staggered fleet changes. Rebound, where saved power is reused for more
+compute, is reported as efficiency and absolute energy separately.

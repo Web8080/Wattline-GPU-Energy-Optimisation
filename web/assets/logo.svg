@@ -1,0 +1,6 @@
+<!-- Author: Victor Ibhafidon | Date: 21 December 2026 | Purpose: Wattline logo, vector recreation of the Namecheap Logo Maker concept (download blocked at account wall, see docs/logo-spec.md). Connections: Used by web/index.html and README. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 96" role="img" aria-label="Wattline">
+  <rect x="4" y="8" width="80" height="80" rx="9" fill="#19CEDA"/>
+  <polyline points="4,52 22,52 30,68 44,24 56,62 64,44 84,44" fill="none" stroke="#111F51" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="102" y="63" font-family="Questrial, 'Segoe UI', Arial, sans-serif" font-size="44" letter-spacing="1" fill="#111F51">Wattline</text>
+</svg>

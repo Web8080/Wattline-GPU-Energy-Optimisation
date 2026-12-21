@@ -1,0 +1,347 @@
+# Wattline
+
+Live test URL: https://web8080.github.io/Wattline-GPU-Energy-Optimisation/web/
+
+Simulated telemetry for evaluation. No real hardware is controlled.
+
+![Wattline logo](web/assets/logo.svg)
+
+![Wattline dashboard, simulated fleet overview](web/assets/dashboard.png)
+
+Author: Victor Ibhafidon
+Licence: MIT
+
+Wattline is an observe-first, administrator-governed GPU energy optimisation
+platform for data centre operators, AI cloud providers and large GPU cluster
+operators. It measures GPU energy from cumulative counters, attributes energy
+to workloads with the method shown, identifies idle and inefficient capacity,
+recommends bounded actions, and, only where an administrator explicitly
+enables it, adjusts GPU power caps inside administrator-set envelopes with
+canary scope, guardrails and automatic rollback.
+
+Measured savings are labelled separately from attributed and estimated
+savings everywhere: product, API, dashboard and this document. There are no
+customers, users, revenue or realised outcomes yet, and none are claimed.
+
+## Why this exists
+
+GPU fleets are provisioned for peak power, then run uneven workloads.
+Operators cannot easily answer four questions: how much energy did this
+workload use, where is power stranded or wasted, what happens to latency and
+throughput if power is capped, and did an optimisation actually save energy
+or merely shift work in time. Wattline answers with evidence: counter deltas,
+declared attribution, benchmarked trade-offs and an audit trail for every
+control action.
+
+The reference company studied for this product is Neuralwatt
+(https://neuralwatt.com). Wattline adopts its measurement transparency
+discipline, not its claims. Vendor-reported reference results are summarised
+and labelled in [docs/competitive-analysis.md](docs/competitive-analysis.md).
+
+## What is implemented today
+
+Day 1 of the build week, 21 December 2026:
+
+- Deterministic simulated fleet: 128 GPUs, 4 racks, 39 workloads across
+  latency-critical inference, throughput inference, training, batch,
+  development and unknown classes. Simulated and labelled.
+- Energy accounting: measured counter deltas, attributed shares with idle
+  and unattributed remainder visible, power-sample integration labelled
+  estimated, counter resets reported unavailable, tariff cost inheriting the
+  energy basis, carbon always estimated with a sourced factor.
+- Policy engine: deny by default, observe as the default mode, administrator
+  envelopes, protected workloads never capped, allowed workload classes,
+  canary scope, maximum step, cooldown, thermal ceiling, approval mode.
+- Bounded controller on a simulated actuator: apply inside envelope,
+  guardrail checks on p95 latency, throughput, error rate, temperature and
+  telemetry freshness, automatic rollback to the prior limit or administrator
+  default, manual rollback, audit events for applied and denied actions.
+- Recommendations: idle consolidation, cap-headroom trials and saturation
+  warnings, each with an estimated effect, method and risk.
+- A/B benchmark harness: alternating order, warm-up excluded, three
+  repetitions minimum, counter-delta energy, throughput, p95 latency and
+  joules per token, simulated and labelled.
+- Integration boundaries: DCGM Exporter Prometheus parser, Kubernetes
+  pod-to-GPU workload join, simulated NVML actuator.
+- HTTP JSON API with viewer, operator and admin role checks.
+- Enterprise dashboard: overview KPIs and power chart, fleet table with
+  search and class filter, recommendation exception queue, policy and
+  canary control panel, benchmark view, audit history. Responsive, tested
+  at desktop and mobile widths.
+- 24 automated tests, CI, repository checks for script headers and wording.
+
+Customer deployment design and roadmap items are labelled in
+[docs/architecture-security-api.md](docs/architecture-security-api.md).
+
+## Architecture (drill-down)
+
+```text
+Wattline (Drill-Down)
++------------------------------------------------------------------------+
+| Operator / Admin (envelopes, approvals)   FinOps / Tenant (reports)   |
++----------------------------------+-------------------------------------+
+                                   |
+                                   v
++------------------------------------------------------------------------+
+| Dashboard + API (RBAC, audit, policy, benchmarks, reports)            |
++--------------+---------------+---------------+-------------------------+
+               |               |               |
+               v               v               v
+      +----------------+ +------------+ +------------------+
+      | Policy Service | | Controller | | Attribution      |
+      | (envelopes,    | | (canary,   | | (workload join,  |
+      |  approvals)    | |  guardrail,| |  basis labels)   |
+      +-------+--------+ |  rollback) | +--------+---------+
+              |          +-----+------+          |
+              +---------------+ +----------------+
+                              |
+                              v
+      +------------------------------------------------------------------+
+      | Data Layer (inventory, policy, telemetry, audit, benchmarks)    |
+      +------------------------------------------------------------------+
+                              ^
+                              | (telemetry up, signed policy down)
+      +-----------------------+--------------------+---------------------+
+      |                       |                    |                     |
+      v                       v                    v                     v
++--------------+    +------------------+  +---------------+  +--------------+
+| Node Agent   |    | Node Agent       |  | Kubernetes    |  | Facility     |
+| (NVML/DCGM   |    | (guardrails,     |  | Adapter       |  | Adapter      |
+|  read, buffer|    |  actuator)       |  | (pods, quotas)|  | (PDU, meter) |
++------+-------+    +--------+---------+  +---------------+  +--------------+
+       |                     |
+       v                     v
++--------------+    +------------------+
+| GPU Node     |    | GPU Node         |
+| (GPUs, DCGM  |    | (GPUs, DCGM      |
+|  Exporter)   |    |  Exporter)       |
++--------------+    +------------------+
+Prometheus scrapes Wattline and DCGM metrics. Grafana reads Prometheus.
+```
+
+Implemented in this repository: policy, controller, attribution maths,
+recommendations, benchmark, parsers, API and dashboard on simulated
+telemetry. Customer deployment design: node agent with real NVML writes,
+signed policies, PostgreSQL and time-series stores, facility adapters.
+Roadmap: Slurm join, AMD and Intel adapters, grid signal response.
+
+## Data model (drill-down)
+
+```text
+Data Model (Drill-Down)
++-------------------+       +-------------------+       +-------------------+
+| Cluster           |       | Rack              |       | Node              |
+| PK cluster_id     |<------| FK cluster_id     |<------| FK rack_id        |
+| name, region      |  1:N  | PK rack_id        |  1:N  | PK node_id        |
++-------------------+       | power_ceiling_kw  |       +---------+---------+
+                            +-------------------+                 | 1:N
+                                                                  v
++-------------------+       +-------------------+       +-------------------+
+| Workload          |       | GPUDevice         |       | TelemetrySample   |
+| PK workload_id    |<----->| PK gpu_id         |<------| FK gpu_id         |
+| tenant, namespace |  N:M  | FK node_id        |  1:N  | power_w           |
+| class, protected  |       | model, limits     |       | energy_counter_mj |
++-------------------+       +---------+---------+       | basis, source     |
+                                      |                 +-------------------+
+              +-----------------------+-----------------------+
+              |                       |                       |
+              v                       v                       v
++-------------------+       +-------------------+       +-------------------+
+| PolicyEnvelope    |       | ControlAction     |       | AttributionRecord |
+| PK envelope_id    |       | FK gpu_id         |       | FK workload_id    |
+| mode, enabled     |       | prior_cap_w       |       | kwh, share        |
+| min/max/step      |       | new_cap_w         |       | method, basis     |
+| canary_gpu_ids    |       | approver, outcome |       +-------------------+
+| version           |       +-------------------+
++-------------------+       +-------------------+       +-------------------+
+                            | BenchmarkRun      |       | AuditEvent        |
+                            | caps, energy_kwh  |       | actor, action     |
+                            | throughput, p95   |       | subject, outcome  |
+                            | basis, simulated  |       +-------------------+
+                            +-------------------+
+```
+
+## Core workflow state machine (drill-down)
+
+```text
+Control Workflow (Drill-Down)
++----------+   telemetry    +------------+   classify   +--------------+
+| OBSERVE  |--------------->| ATTRIBUTE  |------------->| RECOMMEND    |
+| (default)|                | (basis     |              | (estimated   |
++----------+                |  labels)   |              |  effects)    |
+                            +------------+              +------+-------+
+                                                               |
+                                          admin enables        v
+                            +------------+   envelope   +--------------+
+                            | ROLLBACK   |<-------------| CANARY APPLY |
+                            | (prior or  |  guardrail   | (inside      |
+                            |  default)  |  breach      |  envelope)   |
+                            +-----+------+              +------+-------+
+                                  |                            |
+                                  | audit                      | guardrails pass
+                                  v                            v
+                            +------------+              +--------------+
+                            | AUDIT      |<-------------| VERIFY       |
+                            | (evidence) |   measured   | (counter     |
+                            +------------+   outcome    |  delta)      |
+                                                        +--------------+
+Deny by default at every transition into CANARY APPLY.
+```
+
+## User journeys
+
+Platform engineer: opens Overview, sees fleet power, idle GPUs and control
+mode, filters the fleet by workload class, reviews the exception queue,
+approves a cap trial for canary planning, saves an envelope as admin, applies
+a bounded cap to a canary GPU, watches guardrails, rolls back manually or
+lets a breach roll back automatically, checks the audit trail.
+
+FinOps analyst: reads energy by window with its basis, checks idle power,
+exports benchmark results with denominators, windows and trade-offs, and
+never annualises a short pilot without the extrapolation labelled.
+
+Operator under pressure: sees a saturation warning and is told not to cap
+further, rather than being sold a saving that harms throughput.
+
+## Benchmark evidence, simulated
+
+A/B harness, 8 simulated GPUs, three repetitions, alternating order:
+
+| Run | Cap | Energy | Throughput | p95 latency | Joules per token |
+|---|---|---|---|---|---|
+| Baseline | 700W | 2.195629 kWh | 8200 tokens/s | 210 ms | 0.5182 |
+| Trial | 550W | 2.019233 kWh | 7356.7 tokens/s | 225.8 ms | 0.5312 |
+
+Energy saving 8.03 percent, throughput change minus 10.28 percent, p95
+latency change plus 7.52 percent. Basis: measured counter delta on simulated
+telemetry with a declared simulated workload model. The trial cap saves
+energy but worsens joules per token and tail latency beyond the 2 percent
+guardrail tolerance, so Wattline would roll it back. That is the point of
+the harness: trade-offs shown, not hidden. Not a saving claim for any fleet.
+
+## Business analysis
+
+Buyer: VP Infrastructure, Head of Data Centre Operations, AI cloud platform
+owner, FinOps lead. Value levers: measured kilowatt hour reduction at
+constant work, extra throughput inside the same power envelope, idle GPU
+consolidation, peak demand reduction where tariffs charge for peak,
+chargeback accuracy, carbon reporting quality, operator time saved.
+
+Illustrative arithmetic only, assumption set A: 1,000 GPUs at 0.50 kW
+average, 8,760 hours, facility multiplier 1.30 gives 5,694,000 facility
+kWh per year, costing 569,400 pounds at 0.10 pounds per kWh, 1,138,800 at
+0.20 and 1,708,200 at 0.30. A measured 5 percent reduction is worth 28,470,
+56,940 or 85,410 pounds per year at those tariffs. Reused power is capacity
+value, not bill reduction, and is never double counted.
+
+Pricing options: per GPU per month for pilots, cluster platform fee plus
+per GPU for enterprise, share of verified savings only after a measured
+pilot, capacity recovery fee against reclaimed kilowatts. Full plan in
+[docs/commercial-launch-plan.md](docs/commercial-launch-plan.md).
+
+Pilot: one cluster, observe first, canary subset for control, baseline
+locked before changes. Success criteria and kill criteria are in the
+commercial plan and product requirements. KPIs: telemetry coverage,
+attribution coverage with unattributed share, guardrail breaches without
+rollback (target zero), p95 latency regression, throughput per kilowatt
+hour, measured canary saving against matched baseline, rollback rate.
+
+## API and configuration
+
+Run the API: `PYTHONPATH=src python3 -m wattline.api` on port 8080.
+Roles via `X-Role` header in evaluation: viewer, operator, admin. Routes:
+`/api/health`, `/api/overview`, `/api/fleet`, `/api/recommendations`,
+`/api/policy`, `/api/control/apply`, `/api/control/guardrails`,
+`/api/benchmark`, `/api/audit`. Write routes require admin or operator as
+documented in [docs/architecture-security-api.md](docs/architecture-security-api.md).
+No secrets are required or stored. No language model key is used; the
+optimisation logic is deterministic by design.
+
+Run the dashboard locally: `python3 scripts/generate_seed.py`, then serve
+`web/` over HTTP, for example `python3 -m http.server --directory web 8765`.
+
+## Deployment runbook
+
+Evaluation: GitHub Pages serves `web/` as static files with simulated data.
+Container: `Dockerfile` runs the API as a non-root user. Customer deployment
+design: `deploy/kubernetes.yaml` for the control plane with a read-only
+service account, `deploy/grafana-dashboard.json` for Prometheus-backed
+panels, node agent as a DaemonSet after privileged-agent security review.
+Rollback of a deployment is a standard image rollback; GPU caps fail safe
+to the administrator default independently of the control plane.
+
+## Security and hardening
+
+Implemented: deny-by-default control, observe default, protected workloads,
+canary scope, step and cooldown limits, thermal ceiling, role checks on
+write endpoints, audit for applied and denied actions, simulated data only,
+no secrets in the repository, script-header and wording checks in CI.
+
+Customer deployment design: SSO and RBAC, tenant isolation, signed node
+policies, mutual TLS, encryption in transit and at rest, secrets management,
+rate limiting, retention policies, fail-safe defaults, security review of
+the privileged NVML write path, which requires root or administrator access
+on the node and is treated as safety-critical.
+
+## What could go wrong
+
+Privileged agent compromise or bugs are a fleet risk, mitigated by signed
+policy, canary, rollback and observe-first pilots. Caps can harm tail
+latency in ways averages hide, mitigated by p95 and p99 guardrails and
+protected classes. Power samples alias transients, so energy uses counter
+deltas and attribution shows its remainder. Saved power reused for more
+compute can raise absolute energy while improving efficiency, so both are
+reported. Where power is cheap and unconstrained, willingness to pay is
+low and Wattline should not be sold. Share-of-savings contracts can create
+baseline disputes, so they follow a measured pilot, never precede it.
+
+## Forecasted costs and ROI
+
+Forecast, labelled: build cost is engineering time in this build week plus
+customer-side agent security review and integration. Operating cost drivers
+are control plane hosting, telemetry storage and support. ROI depends on
+measured saving, tariff, demand charges and whether saved power is banked
+or reused, per the arithmetic above. No revenue forecast is stated because
+pipeline, pricing tests and delivery cost are not yet evidenced.
+
+## Governance
+
+Every AI-adjacent action is deterministic, observable and traceable in this
+build. Recommendations carry methods. Control actions carry envelope
+version, approver and outcome. Human approval is required in
+approve-then-apply mode, and automatic mode is bounded by the envelope an
+administrator set. Models, where added later, never override envelopes or
+guardrails.
+
+## Testing
+
+`python3 -m unittest discover -s tests -v` runs 24 tests covering energy
+bases, attribution, simulator determinism and counter monotonicity, policy
+denials, protected workloads, canary and cooldown limits, guardrail and
+stale-telemetry rollback, DCGM parsing, Kubernetes join, benchmark labelling
+and service control denial. `python3 scripts/check_repo.py` enforces script
+headers and excluded wording. CI runs both plus seed regeneration.
+
+## Limitations
+
+Simulated telemetry only; no real GPU has been measured or controlled.
+GPU catalogue values are illustrative simulation inputs, not vendor
+specifications. Throughput and latency in the benchmark come from a
+declared simulated model. Real NVML control, facility reconciliation,
+Slurm, AMD and Intel support and multi-tenant hosting are customer
+deployment design or roadmap, labelled as such. Logo download from the
+design site was blocked at its account wall; the vector in `web/assets/`
+recreates the concept faithfully, recorded in
+[docs/logo-spec.md](docs/logo-spec.md).
+
+## Documents
+
+- [Product requirements](docs/product-requirements.md)
+- [Competitive analysis](docs/competitive-analysis.md)
+- [Architecture, security, API and integrations](docs/architecture-security-api.md)
+- [Commercial launch plan](docs/commercial-launch-plan.md)
+- [Logo specification](docs/logo-spec.md)
+
+## Licence
+
+MIT. Author: Victor Ibhafidon.

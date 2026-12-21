@@ -1,0 +1,252 @@
+// Author: Victor Ibhafidon
+// Date: 21 December 2026
+// Purpose: Wattline dashboard behaviour over simulated seed data, mirroring server policy rules.
+// Connections: Reads web/data.json from scripts/generate_seed.py; policy logic mirrors src/wattline/policy.py.
+"use strict";
+
+const TITLES = {
+  overview: ["Overview", "Fleet energy, idle capacity and control state"],
+  fleet: ["Fleet", "Every GPU, workload, cap and measurement state"],
+  recommendations: ["Recommendations", "Exception queue with estimated effects and methods"],
+  policy: ["Policy and control", "Administrator envelopes, canary trials, guardrails and rollback"],
+  benchmark: ["Benchmark", "Before and after energy, throughput and latency on the same workload"],
+  audit: ["Audit", "Authorisation and outcome for every action"],
+};
+const state = { data: null, audit: [], caps: {}, priorCaps: {}, policy: null, recStatus: {} };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function audit(actor, action, subject, detail, outcome) {
+  state.audit.unshift({ time: new Date().toLocaleTimeString("en-GB"), actor, action, subject, detail, outcome });
+  renderAudit();
+}
+
+function switchView(name) {
+  document.querySelectorAll(".nav").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+  $("view-title").textContent = TITLES[name][0];
+  $("view-subtitle").textContent = TITLES[name][1];
+}
+
+function kpi(label, value, note) {
+  return `<div class="kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="note">${note}</div></div>`;
+}
+
+function renderOverview() {
+  const o = state.data.overview;
+  $("kpis").innerHTML = [
+    kpi("Fleet power", `${o.avg_power_kw} kW`, `${o.gpus} GPUs across ${o.racks} racks, simulated`),
+    kpi("Energy, window", `${o.energy_kwh_window} kWh`, o.energy_basis),
+    kpi("Idle GPUs", o.idle_gpus, `${o.idle_power_kw} kW allocated but idle`),
+    kpi("Protected workloads", o.protected_workloads, `of ${o.workloads} workloads, never capped`),
+  ].join("");
+  document.querySelector("#rack-table tbody").innerHTML = o.racks_detail.map((r) =>
+    `<tr><td>${esc(r.rack_id)}</td><td>${esc(r.model)}</td><td>${r.gpus}</td><td>${r.avg_power_kw} kW</td><td>${r.avg_utilisation_pct}%</td></tr>`).join("");
+  drawChart(o.series_kw);
+}
+
+function drawChart(series) {
+  const canvas = $("power-chart");
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth || 640, height = 220;
+  canvas.width = width * ratio; canvas.height = height * ratio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const min = Math.min(...series) * 0.98, max = Math.max(...series) * 1.02;
+  const x = (i) => 34 + (i / (series.length - 1)) * (width - 46);
+  const y = (v) => height - 26 - ((v - min) / (max - min)) * (height - 48);
+  ctx.strokeStyle = "#D9DEEA"; ctx.fillStyle = "#5A657D"; ctx.font = "12px Segoe UI, Arial";
+  [min, (min + max) / 2, max].forEach((v) => {
+    ctx.beginPath(); ctx.moveTo(34, y(v)); ctx.lineTo(width - 12, y(v)); ctx.stroke();
+    ctx.fillText(v.toFixed(1), 2, y(v) + 4);
+  });
+  ctx.beginPath();
+  series.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
+  ctx.strokeStyle = "#0B6E77"; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.lineTo(x(series.length - 1), height - 26); ctx.lineTo(x(0), height - 26); ctx.closePath();
+  ctx.fillStyle = "rgba(25,206,218,.22)"; ctx.fill();
+  ctx.fillStyle = "#5A657D"; ctx.fillText("kW, simulated hour", 34, 16);
+}
+
+function gpuState(g) {
+  if (g.protected) return ["protected", "Protected"];
+  if (g.avg_utilisation_pct < 10) return ["idle", "Idle"];
+  if (g.avg_utilisation_pct > 85 && g.avg_power_w >= state.caps[g.gpu_id] * 0.98) return ["saturated", "Saturated"];
+  return ["", "Running"];
+}
+
+function renderFleet() {
+  const query = $("fleet-search").value.toLowerCase();
+  const filter = $("fleet-filter").value;
+  const rows = state.data.fleet.filter((g) =>
+    (!filter || g.workload_class === filter) &&
+    (!query || `${g.gpu_id} ${g.node_id} ${g.workload_id}`.toLowerCase().includes(query)));
+  $("fleet-count").textContent = `${rows.length} of ${state.data.fleet.length} GPUs shown. Energy is a counter delta on simulated counters.`;
+  document.querySelector("#fleet-table tbody").innerHTML = rows.map((g) => {
+    const [cls, label] = gpuState(g);
+    return `<tr><td>${esc(g.gpu_id)}</td><td>${esc(g.rack_id)}</td><td>${esc(g.workload_id || "-")}</td>` +
+      `<td>${esc(g.workload_class.replaceAll("_", " "))}</td><td>${g.avg_power_w}W</td>` +
+      `<td>${g.avg_utilisation_pct}%</td><td>${state.caps[g.gpu_id]}W</td><td>${g.energy_kwh} kWh</td>` +
+      `<td class="state ${cls}">${label}</td></tr>`;
+  }).join("") || `<tr><td colspan="9">No GPUs match. Clear the search or filter.</td></tr>`;
+}
+
+function renderRecommendations() {
+  const recs = state.data.recommendations;
+  $("rec-count").textContent = recs.filter((r) => !state.recStatus[r.rec_id]).length;
+  $("rec-list").innerHTML = recs.slice(0, 30).map((r) => {
+    const status = state.recStatus[r.rec_id];
+    return `<div class="rec"><div class="rec-head"><h3>${esc(r.title)}</h3>` +
+      `<span class="tag estimated">Estimated</span></div>` +
+      `<p>${esc(r.detail)}</p>` +
+      `<p class="meta">Subject ${esc(r.subject)} · Estimated saving ${r.estimated_saving_kwh_per_day} kWh/day · Method: ${esc(r.method)} · Risk: ${esc(r.risk)}</p>` +
+      (status ? `<p class="meta"><strong>${esc(status)}</strong></p>` :
+        `<div class="button-row"><button data-rec="${esc(r.rec_id)}" data-decision="Approved for canary planning">Approve</button>` +
+        `<button data-rec="${esc(r.rec_id)}" data-decision="Dismissed">Dismiss</button></div>`) + `</div>`;
+  }).join("");
+  document.querySelectorAll("[data-rec]").forEach((b) => b.addEventListener("click", () => {
+    if ($("role").value === "viewer") { alert("Viewer role cannot decide recommendations. Switch role to operator or admin."); return; }
+    state.recStatus[b.dataset.rec] = b.dataset.decision;
+    audit($("role").value, "recommendation_decision", b.dataset.rec, b.dataset.decision, "recorded");
+    renderRecommendations();
+  }));
+}
+
+function renderPolicy() {
+  const p = state.policy;
+  $("policy-mode").value = p.mode;
+  $("min-cap").value = p.min_cap_w; $("max-cap").value = p.max_cap_w; $("step").value = p.max_step_w;
+  $("control-enabled").checked = p.enabled;
+  syncPolicyOutputs();
+  $("side-mode").textContent = p.mode.replaceAll("_", " ");
+  $("side-mode-note").textContent = p.enabled ? "Control enabled for canary scope." : "Control disabled. Deny by default.";
+  $("canary-note").textContent = `Canary scope: ${p.canary_gpu_ids.length} GPUs. Envelope version ${p.version}. ` +
+    "Apply mirrors the server policy checks and acts on the simulated actuator only.";
+  $("canary-gpu").innerHTML = p.canary_gpu_ids.map((id) =>
+    `<option value="${esc(id)}">${esc(id)} (cap ${state.caps[id]}W)</option>`).join("");
+}
+
+function syncPolicyOutputs() {
+  $("min-cap-out").textContent = `${$("min-cap").value}W`;
+  $("max-cap-out").textContent = `${$("max-cap").value}W`;
+  $("step-out").textContent = `${$("step").value}W`;
+}
+
+function savePolicy() {
+  const result = $("policy-result");
+  if ($("role").value !== "admin") {
+    result.className = "result denied";
+    result.textContent = "Denied: saving an envelope requires the admin role.";
+    audit($("role").value, "policy_update_denied", "cluster-lon-1", "admin role required", "denied");
+    return;
+  }
+  if (Number($("min-cap").value) > Number($("max-cap").value)) {
+    result.className = "result denied";
+    result.textContent = "Denied: minimum cap cannot exceed maximum cap.";
+    return;
+  }
+  state.policy = { ...state.policy, mode: $("policy-mode").value,
+    min_cap_w: Number($("min-cap").value), max_cap_w: Number($("max-cap").value),
+    max_step_w: Number($("step").value), enabled: $("control-enabled").checked,
+    version: state.policy.version + 1 };
+  result.className = "result ok";
+  result.textContent = `Envelope saved, version ${state.policy.version}. Mode ${state.policy.mode}, control ${state.policy.enabled ? "enabled" : "disabled"}.`;
+  audit("admin", "policy_updated", "cluster-lon-1", result.textContent, "applied");
+  renderPolicy();
+}
+
+function applyCap() {
+  const gpuId = $("canary-gpu").value;
+  const proposed = Number($("proposed-cap").value);
+  const current = state.caps[gpuId];
+  const p = state.policy;
+  const gpu = state.data.fleet.find((g) => g.gpu_id === gpuId);
+  const reasons = [];
+  if ($("role").value !== "admin") reasons.push("admin role required");
+  if (!p.enabled) reasons.push("envelope disabled: control is off until an administrator enables it");
+  if (["observe", "recommend"].includes(p.mode)) reasons.push(`mode ${p.mode} never applies caps`);
+  if (p.mode === "approve_then_apply" && !$("approved").checked) reasons.push("approval required");
+  if (gpu.protected) reasons.push("protected workload is never capped");
+  if (proposed < p.min_cap_w || proposed > p.max_cap_w) reasons.push(`outside envelope ${p.min_cap_w} to ${p.max_cap_w}W`);
+  if (Math.abs(proposed - current) > p.max_step_w) reasons.push(`step exceeds ${p.max_step_w}W maximum`);
+  const result = $("control-result");
+  if (reasons.length) {
+    result.className = "result denied";
+    result.textContent = `Denied: ${reasons.join("; ")}.`;
+    audit($("role").value, "cap_change_denied", gpuId, reasons.join("; "), "denied");
+    return;
+  }
+  state.priorCaps[gpuId] = current;
+  state.caps[gpuId] = proposed;
+  result.className = "result ok";
+  result.textContent = `Applied on simulated actuator: ${gpuId} cap ${current}W to ${proposed}W inside envelope version ${p.version}. Guardrails armed.`;
+  audit("admin", "cap_applied", gpuId, `${current}W to ${proposed}W`, "applied");
+  renderPolicy(); renderFleet();
+}
+
+function rollback(kind) {
+  const gpuId = $("canary-gpu").value;
+  const gpu = state.data.fleet.find((g) => g.gpu_id === gpuId);
+  const target = state.priorCaps[gpuId] ?? gpu.cap_w;
+  const current = state.caps[gpuId];
+  state.caps[gpuId] = target;
+  const result = $("control-result");
+  result.className = "result ok";
+  result.textContent = kind === "breach"
+    ? `Guardrail breach simulated (p95 latency regression over 2 percent). Automatic rollback: ${gpuId} cap ${current}W to ${target}W.`
+    : `Manual rollback: ${gpuId} cap ${current}W to ${target}W.`;
+  audit(kind === "breach" ? "guardrail" : $("role").value,
+    kind === "breach" ? "automatic_rollback" : "manual_rollback", gpuId,
+    `${current}W to ${target}W`, "rolled_back");
+  renderPolicy(); renderFleet();
+}
+
+function renderBenchmark() {
+  const b = state.data.benchmark;
+  $("benchmark-note").textContent = `${b.note} Basis: ${b.basis}. Three repetitions, alternating A/B order, warm-up excluded.`;
+  document.querySelector("#benchmark-table tbody").innerHTML = [b.baseline, b.trial].map((r) =>
+    `<tr><td>${esc(r.label)}</td><td>${r.cap_w}W</td><td>${r.energy_kwh} kWh</td>` +
+    `<td>${r.throughput_tokens_s} tokens/s</td><td>${r.p95_latency_ms} ms</td><td>${r.joules_per_token}</td></tr>`).join("");
+  $("benchmark-kpis").innerHTML = [
+    kpi("Energy change", `${b.energy_saving_pct}%`, "saving at trial cap, simulated"),
+    kpi("Throughput change", `${b.throughput_change_pct}%`, "trade-off shown, not hidden"),
+    kpi("p95 latency change", `${b.p95_latency_change_pct}%`, "guardrail tolerance is 2 percent"),
+  ].join("");
+}
+
+function renderAudit() {
+  document.querySelector("#audit-table tbody").innerHTML = state.audit.map((e) =>
+    `<tr><td>${esc(e.time)}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td>` +
+    `<td>${esc(e.subject)}</td><td>${esc(e.detail)}</td><td>${esc(e.outcome)}</td></tr>`).join("") ||
+    `<tr><td colspan="6">No actions yet this session. Save an envelope or decide a recommendation.</td></tr>`;
+}
+
+async function init() {
+  try {
+    const response = await fetch("data.json");
+    if (!response.ok) throw new Error(`data.json ${response.status}`);
+    state.data = await response.json();
+  } catch (error) {
+    document.querySelector("main").innerHTML =
+      `<article class="card"><h2>Dashboard data unavailable</h2><p class="card-note">` +
+      `Run python3 scripts/generate_seed.py and serve the web folder over HTTP. Detail: ${esc(error.message)}</p></article>`;
+    return;
+  }
+  state.policy = state.data.policy;
+  state.data.fleet.forEach((g) => { state.caps[g.gpu_id] = g.cap_w; });
+  const classes = [...new Set(state.data.fleet.map((g) => g.workload_class))].sort();
+  $("fleet-filter").innerHTML = `<option value="">All workload classes</option>` +
+    classes.map((c) => `<option value="${esc(c)}">${esc(c.replaceAll("_", " "))}</option>`).join("");
+  document.querySelectorAll(".nav").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+  $("fleet-search").addEventListener("input", renderFleet);
+  $("fleet-filter").addEventListener("change", renderFleet);
+  ["min-cap", "max-cap", "step"].forEach((id) => $(id).addEventListener("input", syncPolicyOutputs));
+  $("save-policy").addEventListener("click", savePolicy);
+  $("apply-cap").addEventListener("click", applyCap);
+  $("simulate-breach").addEventListener("click", () => rollback("breach"));
+  $("manual-rollback").addEventListener("click", () => rollback("manual"));
+  renderOverview(); renderFleet(); renderRecommendations(); renderPolicy(); renderBenchmark(); renderAudit();
+  audit("system", "session_started", "cluster-lon-1", "Observe mode, control disabled, simulated telemetry", "recorded");
+}
+
+init();

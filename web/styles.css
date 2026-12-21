@@ -1,0 +1,83 @@
+/* Author: Victor Ibhafidon | Date: 21 December 2026 | Purpose: Wattline enterprise dashboard design system, navy and teal tokens from the logo. Connections: Styles web/index.html, driven by web/app.js. */
+:root{
+  --navy:#111F51; --navy-2:#1B2C6B; --teal:#19CEDA; --teal-dark:#0B6E77;
+  --ink:#17203A; --muted:#5A657D; --line:#D9DEEA; --surface:#FFFFFF;
+  --bg:#F3F5FA; --good:#0B6E4F; --warn:#9A5B00; --bad:#A61C1C; --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.banner{background:var(--navy);color:#EAFBFD;padding:8px 18px;font-size:13px;text-align:center}
+.shell{display:flex;min-height:calc(100vh - 35px)}
+.sidebar{width:238px;flex:0 0 238px;background:var(--navy);color:#E7ECFA;padding:20px 16px;display:flex;flex-direction:column;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:600;letter-spacing:.4px;color:#fff}
+.brand-sub{margin:0 0 14px;color:#AFC0EA;font-size:13px}
+.nav{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;border:0;color:#D7E0F6;padding:10px 12px;border-radius:8px;font-size:15px;cursor:pointer}
+.nav:hover{background:var(--navy-2)}
+.nav.active{background:#fff;color:var(--navy);font-weight:600}
+.pill{background:var(--teal);color:var(--navy);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.side-card{margin-top:auto;border:1px solid #33448A;border-radius:var(--radius);padding:14px}
+.side-label{margin:0;color:#AFC0EA;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.side-value{margin:4px 0;font-size:20px;font-weight:650;color:#fff}
+.side-note,.side-foot{color:#AFC0EA;font-size:12.5px;line-height:1.5}
+main{flex:1;min-width:0;padding:22px 26px 40px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+h1{margin:0;font-size:28px;color:var(--navy)}
+.subtitle{margin:4px 0 0;color:var(--muted)}
+.role{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+select,input[type=search],input[type=number]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--ink)}
+.view{display:none}.view.active{display:block}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.kpis.small{grid-template-columns:repeat(3,1fr);margin-top:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:var(--radius);padding:16px}
+.kpi .label{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.kpi .value{font-size:30px;font-weight:700;color:var(--navy);margin:6px 0 2px}
+.kpi .note{color:var(--muted);font-size:13px}
+.grid-2{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:18px;color:var(--navy)}
+.card h3{color:var(--navy)}
+.card-note{color:var(--muted);font-size:13.5px;margin:0 0 12px;line-height:1.5}
+.card-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+canvas{width:100%}
+.basis-list{list-style:none;padding:0;margin:0;display:grid;gap:12px;font-size:14px;line-height:1.5}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-right:6px}
+.tag.measured{background:#DFF5EE;color:var(--good)}
+.tag.attributed{background:#E1F4F7;color:var(--teal-dark)}
+.tag.estimated{background:#FFF1D6;color:var(--warn)}
+.tag.unavailable{background:#FBE3E3;color:var(--bad)}
+.table-wrap{overflow-x:auto}
+.table-wrap.tall{max-height:560px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #ECEFF6;white-space:nowrap}
+tr:hover td{background:#F7F9FD}
+.state{font-weight:650}.state.idle{color:var(--warn)}.state.protected{color:var(--teal-dark)}.state.saturated{color:var(--bad)}
+.rec{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
+.rec-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rec h3{margin:0;font-size:15.5px}
+.rec p{color:var(--muted);font-size:13.5px;line-height:1.55;margin:6px 0}
+.rec .meta{font-size:12.5px;color:var(--ink)}
+.button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:var(--ink)}
+button:hover{border-color:var(--teal-dark)}
+button.primary{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.field{display:grid;gap:6px;margin:14px 0;font-size:14px}
+.field output{font-weight:700;color:var(--navy)}
+input[type=range]{width:100%;accent-color:var(--teal-dark)}
+.check{display:flex;gap:8px;align-items:center;margin:14px 0;font-size:14px}
+.result{min-height:22px;font-size:14px;line-height:1.5}
+.result.ok{color:var(--good)}.result.denied{color:var(--bad)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media(max-width:900px){
+  .shell{flex-direction:column}
+  .sidebar{width:100%;flex:none}
+  .sidebar nav{display:flex;flex-wrap:wrap;gap:6px}
+  .nav{width:auto}
+  .side-card,.side-foot{display:none}
+  .kpis,.kpis.small{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  main{padding:16px}
+}
+@media(max-width:520px){.kpis,.kpis.small{grid-template-columns:1fr}.topbar{flex-direction:column}}
