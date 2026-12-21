@@ -329,10 +329,7 @@ GPU catalogue values are illustrative simulation inputs, not vendor
 specifications. Throughput and latency in the benchmark come from a
 declared simulated model. Real NVML control, facility reconciliation,
 Slurm, AMD and Intel support and multi-tenant hosting are customer
-deployment design or roadmap, labelled as such. Logo download from the
-design site was blocked at its account wall; the vector in `web/assets/`
-recreates the concept faithfully, recorded in
-[docs/logo-spec.md](docs/logo-spec.md).
+deployment design or roadmap, labelled as such.
 
 ## Documents
 
@@ -340,7 +337,6 @@ recreates the concept faithfully, recorded in
 - [Competitive analysis](docs/competitive-analysis.md)
 - [Architecture, security, API and integrations](docs/architecture-security-api.md)
 - [Commercial launch plan](docs/commercial-launch-plan.md)
-- [Logo specification](docs/logo-spec.md)
 
 ## Licence
 
