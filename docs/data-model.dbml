@@ -1,0 +1,71 @@
+// Author: Victor Ibhafidon
+// Licence: MIT
+// Generated from src/wattline/store.py SCHEMA by scripts/generate_data_model.py. Do not hand-edit.
+// Note: the SQLite schema declares no FOREIGN KEY constraints. Ref lines are logical
+// relationships enforced in application code (tenant isolation in Store), not by the database.
+
+Table audit_events {
+  id integer [pk, increment, not null]
+  timestamp_s real [not null]
+  actor text [not null]
+  action text [not null]
+  subject text [not null]
+  detail text [not null]
+  outcome text [not null]
+  metadata_json text [not null]
+}
+
+Table gpus {
+  gpu_id text [pk, not null]
+  node_id text [not null]
+  rack_id text [not null]
+  cluster_id text [not null]
+  model text [not null]
+  power_min_w real [not null]
+  power_max_w real [not null]
+  power_default_w real [not null]
+  idle_w real [not null]
+}
+
+Table policy_envelopes {
+  envelope_id text [pk, not null]
+  version integer [pk, not null]
+  scope text [not null]
+  mode text [not null]
+  enabled integer [not null]
+  payload_json text [not null]
+  saved_at_s real [not null]
+}
+
+Table telemetry_samples {
+  gpu_id text [not null]
+  tenant_id text [not null]
+  timestamp_s real [not null]
+  power_w real [not null]
+  energy_counter_mj real [not null]
+  utilisation_pct real [not null]
+  memory_used_pct real [not null]
+  temperature_c real [not null]
+  power_cap_w real [not null]
+  basis text [not null]
+  source text [not null]
+}
+
+Table workload_gpus {
+  workload_id text [pk, not null]
+  gpu_id text [pk, not null]
+  tenant_id text [not null]
+}
+
+Table workloads {
+  workload_id text [pk, not null]
+  tenant_id text [not null]
+  namespace text [not null]
+  workload_class text [not null]
+  protected integer [not null, default: 0]
+  slo_p95_latency_ms real
+}
+
+Ref: workload_gpus.workload_id > workloads.workload_id
+Ref: workload_gpus.gpu_id > gpus.gpu_id
+Ref: telemetry_samples.gpu_id > gpus.gpu_id

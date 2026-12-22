@@ -159,40 +159,80 @@ NVML writes, signed policies, PostgreSQL with row-level security and
 time-series stores, facility adapters.
 Roadmap: Slurm join, AMD and Intel adapters, grid signal response.
 
-## Data model (drill-down)
+## Data model
 
-```text
-Data Model (Drill-Down)
-+-------------------+       +-------------------+       +-------------------+
-| Cluster           |       | Rack              |       | Node              |
-| PK cluster_id     |<------| FK cluster_id     |<------| FK rack_id        |
-| name, region      |  1:N  | PK rack_id        |  1:N  | PK node_id        |
-+-------------------+       | power_ceiling_kw  |       +---------+---------+
-                            +-------------------+                 | 1:N
-                                                                  v
-+-------------------+       +-------------------+       +-------------------+
-| Workload          |       | GPUDevice         |       | TelemetrySample   |
-| PK workload_id    |<----->| PK gpu_id         |<------| FK gpu_id         |
-| tenant, namespace |  N:M  | FK node_id        |  1:N  | power_w           |
-| class, protected  |       | model, limits     |       | energy_counter_mj |
-+-------------------+       +---------+---------+       | basis, source     |
-                                      |                 +-------------------+
-              +-----------------------+-----------------------+
-              |                       |                       |
-              v                       v                       v
-+-------------------+       +-------------------+       +-------------------+
-| PolicyEnvelope    |       | ControlAction     |       | AttributionRecord |
-| PK envelope_id    |       | FK gpu_id         |       | FK workload_id    |
-| mode, enabled     |       | prior_cap_w       |       | kwh, share        |
-| min/max/step      |       | new_cap_w         |       | method, basis     |
-| canary_gpu_ids    |       | approver, outcome |       +-------------------+
-| version           |       +-------------------+
-+-------------------+       +-------------------+       +-------------------+
-                            | BenchmarkRun      |       | AuditEvent        |
-                            | caps, energy_kwh  |       | actor, action     |
-                            | throughput, p95   |       | subject, outcome  |
-                            | basis, simulated  |       +-------------------+
-                            +-------------------+
+Generated from the actual schema in `src/wattline/store.py`, every table, column,
+type and key. Dashed lines are logical relationships: the SQLite schema declares
+no FOREIGN KEY constraints, tenant isolation is enforced in application code.
+PostgreSQL in a customer deployment carries real foreign keys and row-level security.
+
+[Open the interactive data model](https://dbdiagram.io/embed#c=Ly8gQXV0aG9yOiBWaWN0b3IgSWJoYWZpZG9uCi8vIExpY2VuY2U6IE1JVAovLyBHZW5lcmF0ZWQgZnJvbSBzcmMvd2F0dGxpbmUvc3RvcmUucHkgU0NIRU1BIGJ5IHNjcmlwdHMvZ2VuZXJhdGVfZGF0YV9tb2RlbC5weS4gRG8gbm90IGhhbmQtZWRpdC4KLy8gTm90ZTogdGhlIFNRTGl0ZSBzY2hlbWEgZGVjbGFyZXMgbm8gRk9SRUlHTiBLRVkgY29uc3RyYWludHMuIFJlZiBsaW5lcyBhcmUgbG9naWNhbAovLyByZWxhdGlvbnNoaXBzIGVuZm9yY2VkIGluIGFwcGxpY2F0aW9uIGNvZGUgKHRlbmFudCBpc29sYXRpb24gaW4gU3RvcmUpLCBub3QgYnkgdGhlIGRhdGFiYXNlLgoKVGFibGUgYXVkaXRfZXZlbnRzIHsKICBpZCBpbnRlZ2VyIFtwaywgaW5jcmVtZW50LCBub3QgbnVsbF0KICB0aW1lc3RhbXBfcyByZWFsIFtub3QgbnVsbF0KICBhY3RvciB0ZXh0IFtub3QgbnVsbF0KICBhY3Rpb24gdGV4dCBbbm90IG51bGxdCiAgc3ViamVjdCB0ZXh0IFtub3QgbnVsbF0KICBkZXRhaWwgdGV4dCBbbm90IG51bGxdCiAgb3V0Y29tZSB0ZXh0IFtub3QgbnVsbF0KICBtZXRhZGF0YV9qc29uIHRleHQgW25vdCBudWxsXQp9CgpUYWJsZSBncHVzIHsKICBncHVfaWQgdGV4dCBbcGssIG5vdCBudWxsXQogIG5vZGVfaWQgdGV4dCBbbm90IG51bGxdCiAgcmFja19pZCB0ZXh0IFtub3QgbnVsbF0KICBjbHVzdGVyX2lkIHRleHQgW25vdCBudWxsXQogIG1vZGVsIHRleHQgW25vdCBudWxsXQogIHBvd2VyX21pbl93IHJlYWwgW25vdCBudWxsXQogIHBvd2VyX21heF93IHJlYWwgW25vdCBudWxsXQogIHBvd2VyX2RlZmF1bHRfdyByZWFsIFtub3QgbnVsbF0KICBpZGxlX3cgcmVhbCBbbm90IG51bGxdCn0KClRhYmxlIHBvbGljeV9lbnZlbG9wZXMgewogIGVudmVsb3BlX2lkIHRleHQgW3BrLCBub3QgbnVsbF0KICB2ZXJzaW9uIGludGVnZXIgW3BrLCBub3QgbnVsbF0KICBzY29wZSB0ZXh0IFtub3QgbnVsbF0KICBtb2RlIHRleHQgW25vdCBudWxsXQogIGVuYWJsZWQgaW50ZWdlciBbbm90IG51bGxdCiAgcGF5bG9hZF9qc29uIHRleHQgW25vdCBudWxsXQogIHNhdmVkX2F0X3MgcmVhbCBbbm90IG51bGxdCn0KClRhYmxlIHRlbGVtZXRyeV9zYW1wbGVzIHsKICBncHVfaWQgdGV4dCBbbm90IG51bGxdCiAgdGVuYW50X2lkIHRleHQgW25vdCBudWxsXQogIHRpbWVzdGFtcF9zIHJlYWwgW25vdCBudWxsXQogIHBvd2VyX3cgcmVhbCBbbm90IG51bGxdCiAgZW5lcmd5X2NvdW50ZXJfbWogcmVhbCBbbm90IG51bGxdCiAgdXRpbGlzYXRpb25fcGN0IHJlYWwgW25vdCBudWxsXQogIG1lbW9yeV91c2VkX3BjdCByZWFsIFtub3QgbnVsbF0KICB0ZW1wZXJhdHVyZV9jIHJlYWwgW25vdCBudWxsXQogIHBvd2VyX2NhcF93IHJlYWwgW25vdCBudWxsXQogIGJhc2lzIHRleHQgW25vdCBudWxsXQogIHNvdXJjZSB0ZXh0IFtub3QgbnVsbF0KfQoKVGFibGUgd29ya2xvYWRfZ3B1cyB7CiAgd29ya2xvYWRfaWQgdGV4dCBbcGssIG5vdCBudWxsXQogIGdwdV9pZCB0ZXh0IFtwaywgbm90IG51bGxdCiAgdGVuYW50X2lkIHRleHQgW25vdCBudWxsXQp9CgpUYWJsZSB3b3JrbG9hZHMgewogIHdvcmtsb2FkX2lkIHRleHQgW3BrLCBub3QgbnVsbF0KICB0ZW5hbnRfaWQgdGV4dCBbbm90IG51bGxdCiAgbmFtZXNwYWNlIHRleHQgW25vdCBudWxsXQogIHdvcmtsb2FkX2NsYXNzIHRleHQgW25vdCBudWxsXQogIHByb3RlY3RlZCBpbnRlZ2VyIFtub3QgbnVsbCwgZGVmYXVsdDogMF0KICBzbG9fcDk1X2xhdGVuY3lfbXMgcmVhbAp9CgpSZWY6IHdvcmtsb2FkX2dwdXMud29ya2xvYWRfaWQgPiB3b3JrbG9hZHMud29ya2xvYWRfaWQKUmVmOiB3b3JrbG9hZF9ncHVzLmdwdV9pZCA%2BIGdwdXMuZ3B1X2lkClJlZjogdGVsZW1ldHJ5X3NhbXBsZXMuZ3B1X2lkID4gZ3B1cy5ncHVfaWQK) to drag tables and zoom. The diagram is
+encoded in the link itself, no account, nothing stored on a server. Source:
+`docs/data-model.dbml`, regenerated from the schema, never hand-edited.
+Regenerate with `python3 scripts/generate_data_model.py`; repository checks
+fail if this section or the DBML drifts from the schema.
+
+```mermaid
+erDiagram
+    workloads ||..o{ workload_gpus : "assigned (logical, no FK constraint)"
+    gpus ||..o{ workload_gpus : "assigned (logical, no FK constraint)"
+    gpus ||..o{ telemetry_samples : "sampled (logical, no FK constraint)"
+    audit_events {
+        integer id PK "not null"
+        real timestamp_s "not null"
+        text actor "not null"
+        text action "not null"
+        text subject "not null"
+        text detail "not null"
+        text outcome "not null"
+        text metadata_json "not null"
+    }
+    gpus {
+        text gpu_id PK "not null"
+        text node_id "not null"
+        text rack_id "not null"
+        text cluster_id "not null"
+        text model "not null"
+        real power_min_w "not null"
+        real power_max_w "not null"
+        real power_default_w "not null"
+        real idle_w "not null"
+    }
+    policy_envelopes {
+        text envelope_id PK "not null"
+        integer version PK "not null"
+        text scope "not null"
+        text mode "not null"
+        integer enabled "not null"
+        text payload_json "not null"
+        real saved_at_s "not null"
+    }
+    telemetry_samples {
+        text gpu_id FK "not null"
+        text tenant_id "not null"
+        real timestamp_s "not null"
+        real power_w "not null"
+        real energy_counter_mj "not null"
+        real utilisation_pct "not null"
+        real memory_used_pct "not null"
+        real temperature_c "not null"
+        real power_cap_w "not null"
+        text basis "not null"
+        text source "not null"
+    }
+    workload_gpus {
+        text workload_id PK, FK "not null"
+        text gpu_id PK, FK "not null"
+        text tenant_id "not null"
+    }
+    workloads {
+        text workload_id PK "not null"
+        text tenant_id "not null"
+        text namespace "not null"
+        text workload_class "not null"
+        integer protected "not null, default 0"
+        real slo_p95_latency_ms "nullable"
+    }
 ```
 
 ## Core workflow state machine (drill-down)
@@ -396,6 +436,7 @@ deployment design or roadmap, labelled as such.
 - [Product requirements](docs/product-requirements.md)
 - [Competitive analysis](docs/competitive-analysis.md)
 - [Architecture, security, API and integrations](docs/architecture-security-api.md)
+- [Data model DBML, generated from schema](docs/data-model.dbml)
 - [Commercial launch plan](docs/commercial-launch-plan.md)
 
 ## Licence
