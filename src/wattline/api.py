@@ -1,5 +1,5 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
+# Date: 22 December 2026
 # Purpose: HTTP JSON API with role-based access control over fleet, policy, control and audit.
 # Connections: Wraps simulator, controller, recommendations and benchmark; serves the dashboard data.
 """API layer (standard library HTTP server for the evaluation build).
@@ -22,13 +22,16 @@ from .controller import Controller, GuardrailReading
 from .energy import counter_delta_kwh
 from .models import ControlMode, PolicyEnvelope, WorkloadClass
 from .recommendations import GpuSummary, build_recommendations
+from .reporting import attribution_report
+from .store import Store, TenantAccessDenied
 from .simulator import TelemetrySimulator, build_fleet
 
 ROLE_RANK = {"viewer": 0, "operator": 1, "admin": 2}
 
 
 class WattlineService:
-    def __init__(self, seed: int = 42) -> None:
+    def __init__(self, seed: int = 42, store_path: str = ":memory:") -> None:
+        self.store = Store(store_path)
         self.fleet = build_fleet(seed=seed)
         self.simulator = TelemetrySimulator(self.fleet, seed=seed)
         self.controller = Controller(SimulatedNVMLActuator(self.simulator))
@@ -44,11 +47,23 @@ class WattlineService:
             mode=ControlMode.OBSERVE, enabled=False, canary_gpu_ids=canary,
         )
         self.history: dict[str, list] = defaultdict(list)
+        self.store.save_fleet(self.fleet.gpus, self.fleet.workloads)
+        self.store.save_policy(self.envelope, saved_at_s=0.0)
+        self._audit_persisted = 0
         self._advance(60)  # one simulated hour of telemetry at start
 
     def _advance(self, steps: int) -> None:
-        for sample in self.simulator.run(steps):
+        samples = self.simulator.run(steps)
+        for sample in samples:
             self.history[sample.gpu_id].append(sample)
+        tenant_of = {gid: w.tenant for gid, w in self.workload_of.items()}
+        self.store.save_samples(samples, tenant_of)
+
+    def _persist_new_audit(self) -> None:
+        new = self.controller.audit[self._audit_persisted:]
+        if new:
+            self.store.save_audit(new)
+            self._audit_persisted = len(self.controller.audit)
 
     def summaries(self) -> list[GpuSummary]:
         out = []
@@ -60,6 +75,7 @@ class WattlineService:
                 workload_id=workload.workload_id if workload else None,
                 workload_class=workload.workload_class if workload else WorkloadClass.UNKNOWN,
                 protected=bool(workload and workload.protected),
+                tenant=workload.tenant if workload else "unassigned",
                 avg_power_w=round(sum(s.power_w for s in samples) / len(samples), 1),
                 avg_utilisation_pct=round(sum(s.utilisation_pct for s in samples) / len(samples), 1),
                 idle_w=gpu.idle_w, cap_w=self.simulator.caps[gpu.gpu_id],
@@ -123,6 +139,8 @@ class WattlineService:
                                 f"mode={mode.value} enabled={self.envelope.enabled} "
                                 f"caps {self.envelope.min_cap_w}-{self.envelope.max_cap_w}W",
                                 outcome="applied", envelope_version=self.envelope.version)
+        self.store.save_policy(self.envelope, saved_at_s=self.simulator.time_s)
+        self._persist_new_audit()
         return self.policy_view()
 
     def policy_view(self) -> dict:
@@ -134,11 +152,13 @@ class WattlineService:
 
     def apply_cap(self, payload: dict, actor: str) -> dict:
         gpu = self.fleet.gpu(payload["gpu_id"])
-        return self.controller.apply_cap(
+        result = self.controller.apply_cap(
             self.envelope, gpu, self.workload_of.get(gpu.gpu_id),
             float(payload["cap_w"]), now_s=self.simulator.time_s, actor=actor,
             approved_by=payload.get("approved_by"),
         )
+        self._persist_new_audit()
+        return result
 
     def guardrail_check(self, payload: dict) -> dict:
         gpu = self.fleet.gpu(payload["gpu_id"])
@@ -151,8 +171,30 @@ class WattlineService:
             temperature_c=payload.get("temperature_c"),
             telemetry_age_s=float(payload.get("telemetry_age_s", 0)),
         )
-        return self.controller.check_guardrails(
+        result = self.controller.check_guardrails(
             self.envelope, gpu, reading, now_s=self.simulator.time_s)
+        self._persist_new_audit()
+        return result
+
+    def attribution_view(self, tenant: str | None = None) -> dict:
+        rows = [{
+            "tenant": s.tenant, "workload_id": s.workload_id or "unassigned",
+            "workload_class": s.workload_class.value, "protected": s.protected,
+            "energy_kwh": s.energy_kwh, "avg_power_w": s.avg_power_w,
+            "idle_w": s.idle_w, "avg_utilisation_pct": s.avg_utilisation_pct,
+        } for s in self.summaries()]
+        report = attribution_report(rows)
+        if tenant is not None:
+            # Tenant-scoped view: only that tenant's workloads and totals.
+            report["workloads"] = [w for w in report["workloads"]
+                                   if w["tenant_id"] == tenant]
+            report["tenants"] = [t for t in report["tenants"]
+                                 if t["tenant_id"] == tenant]
+            report["scoped_tenant"] = tenant
+        return report
+
+    def tenant_energy_view(self, tenant: str) -> dict:
+        return self.store.tenant_energy_kwh(tenant)
 
     def audit_view(self) -> list[dict]:
         return [asdict(e) for e in self.controller.audit]
@@ -170,6 +212,10 @@ def make_handler(service: WattlineService):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def _tenant(self) -> str | None:
+            tenant = self.headers.get("X-Tenant", "").strip()
+            return tenant or None
 
         def _role(self) -> str:
             role = self.headers.get("X-Role", "viewer").lower()
@@ -197,6 +243,22 @@ def make_handler(service: WattlineService):
                 "/api/policy": service.policy_view,
                 "/api/audit": lambda: {"events": service.audit_view()},
             }
+            if self.path == "/api/attribution":
+                # A tenant-scoped caller sees only its own attribution.
+                self._send(200, service.attribution_view(self._tenant()))
+                return
+            if self.path.startswith("/api/tenants/") and self.path.endswith("/energy"):
+                tenant = self.path.split("/")[3]
+                caller = self._tenant()
+                if caller is not None and caller != tenant:
+                    self._send(403, {"error": "tenant isolation: caller tenant "
+                                              "does not match requested tenant"})
+                    return
+                try:
+                    self._send(200, service.tenant_energy_view(tenant))
+                except TenantAccessDenied as exc:
+                    self._send(403, {"error": str(exc)})
+                return
             handler = routes.get(self.path)
             if handler is None:
                 self._send(404, {"error": "not found"})

@@ -20,6 +20,7 @@ class GpuSummary:
     workload_id: str | None
     workload_class: WorkloadClass
     protected: bool
+    tenant: str
     avg_power_w: float
     avg_utilisation_pct: float
     idle_w: float
