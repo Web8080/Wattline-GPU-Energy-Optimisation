@@ -72,6 +72,36 @@ Day 1 of the build week, 21 December 2026:
   at desktop and mobile widths.
 - 24 automated tests, CI, repository checks for script headers and wording.
 
+Day 2 of the build week, 22 December 2026:
+
+- Persistence: SQLite store for fleet inventory, workloads, telemetry
+  samples, policy envelope versions and audit events, with retention
+  pruning. Policy and audit survive a restart. Customer deployment design
+  ports the same schema to PostgreSQL with row-level security.
+- Tenant isolation: tenant_id on every tenant-owned row, tenant-scoped
+  reads deny by default, cross-tenant access returns the same error as a
+  missing record so existence is not disclosed, samples with no tenant
+  mapping are rejected rather than stored unscoped. API routes
+  `/api/attribution` and `/api/tenants/<tenant>/energy` honour the
+  X-Tenant header scope.
+- Tariff and carbon reporting: time-of-use tariff with peak window and
+  PUE, cost inherits the energy basis, carbon always estimated with a
+  sourced, dated factor. Defaults are illustrative for the simulated
+  evaluation and labelled as such, never a contracted tariff.
+- Workload attribution views: per-workload and per-tenant energy, share,
+  cost and estimated carbon in API and dashboard, idle energy as its own
+  line, fleet total measured, splits attributed.
+- Prometheus export at `/metrics`: per-GPU power, utilisation, cap and
+  counter energy, fleet, idle, control state, recommendations, audited
+  actions, tenant energy and carbon. Every series carries
+  simulated="true" in the evaluation build. Grafana dashboard updated.
+- Dashboard control click-through tests: headless Chromium drives every
+  nav view, tenant filter, tariff inputs, fleet search, policy save,
+  deny-by-default cap, approval, apply, guardrail and manual rollback,
+  recommendation decision and audit, 26 checks. Static control contract
+  tests run everywhere, including CI.
+- 47 automated tests, CI, repository checks.
+
 Customer deployment design and roadmap items are labelled in
 [docs/architecture-security-api.md](docs/architecture-security-api.md).
 
@@ -99,7 +129,7 @@ Wattline (Drill-Down)
                               |
                               v
       +------------------------------------------------------------------+
-      | Data Layer (inventory, policy, telemetry, audit, benchmarks)    |
+      | Data Layer (SQLite store, tenant-scoped; PostgreSQL in customer)  |
       +------------------------------------------------------------------+
                               ^
                               | (telemetry up, signed policy down)
@@ -122,9 +152,11 @@ Prometheus scrapes Wattline and DCGM metrics. Grafana reads Prometheus.
 ```
 
 Implemented in this repository: policy, controller, attribution maths,
-recommendations, benchmark, parsers, API and dashboard on simulated
-telemetry. Customer deployment design: node agent with real NVML writes,
-signed policies, PostgreSQL and time-series stores, facility adapters.
+recommendations, benchmark, parsers, API, SQLite persistence with tenant
+isolation, tariff and carbon reporting, Prometheus export and dashboard
+on simulated telemetry. Customer deployment design: node agent with real
+NVML writes, signed policies, PostgreSQL with row-level security and
+time-series stores, facility adapters.
 Roadmap: Slurm join, AMD and Intel adapters, grid signal response.
 
 ## Data model (drill-down)
@@ -253,8 +285,9 @@ hour, measured canary saving against matched baseline, rollback rate.
 Run the API: `PYTHONPATH=src python3 -m wattline.api` on port 8080.
 Roles via `X-Role` header in evaluation: viewer, operator, admin. Routes:
 `/api/health`, `/api/overview`, `/api/fleet`, `/api/recommendations`,
-`/api/policy`, `/api/control/apply`, `/api/control/guardrails`,
-`/api/benchmark`, `/api/audit`. Write routes require admin or operator as
+`/api/attribution`, `/api/tenants/<tenant>/energy`, `/api/policy`,
+`/api/control/apply`, `/api/control/guardrails`, `/api/benchmark`,
+`/api/audit`, and Prometheus text at `/metrics`. Write routes require admin or operator as
 documented in [docs/architecture-security-api.md](docs/architecture-security-api.md).
 No secrets are required or stored. No language model key is used; the
 optimisation logic is deterministic by design.
@@ -303,7 +336,8 @@ canary scope, step and cooldown limits, thermal ceiling, role checks on
 write endpoints, audit for applied and denied actions, simulated data only,
 no secrets in the repository, script-header and wording checks in CI.
 
-Customer deployment design: SSO and RBAC, tenant isolation, signed node
+Customer deployment design: SSO and RBAC, PostgreSQL row-level tenant
+isolation (SQLite tenant scoping is implemented), signed node
 policies, mutual TLS, encryption in transit and at rest, secrets management,
 rate limiting, retention policies, fail-safe defaults, security review of
 the privileged NVML write path, which requires root or administrator access

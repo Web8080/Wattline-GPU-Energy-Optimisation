@@ -64,6 +64,9 @@ Implemented in `src/wattline/api.py`. Roles viewer, operator, admin via
 | POST /api/control/guardrails | operator | Guardrail check, automatic rollback |
 | POST /api/benchmark | operator | A/B benchmark, simulated and labelled |
 | GET /api/audit | viewer | Audit events |
+| GET /api/attribution | viewer, X-Tenant scopes | Workload and tenant energy, tariff cost, estimated carbon |
+| GET /api/tenants/<tenant>/energy | viewer, X-Tenant must match | Tenant counter-delta energy, isolation enforced |
+| GET /metrics | viewer | Prometheus exposition, simulated label on every series |
 
 ## Integrations
 
@@ -93,7 +96,9 @@ workloads, canary scope, step and cooldown limits, thermal ceiling, role
 checks on write endpoints, audit events for applied and denied actions,
 simulated data only, no secrets in the repository.
 
-Customer deployment design: SSO and RBAC, tenant row-level isolation,
+Implemented: SQLite persistence with tenant-scoped reads denying by
+default and no existence disclosure across tenants. Customer
+deployment design: SSO and RBAC, PostgreSQL tenant row-level isolation,
 signed node policies scoped to cluster, mutual TLS between agent and
 control plane, encryption in transit and at rest, secrets management, rate
 limiting, retention policies, fail-safe return to administrator default on
