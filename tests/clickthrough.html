@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- Author: Victor Ibhafidon | Date: 22 December 2026 | Purpose: Dashboard control click-through driver for headless browser test. Connections: Loads web/index.html in an iframe and clicks its controls. -->
+<html lang="en-GB"><head><meta charset="utf-8"><title>clickthrough</title></head>
+<body>
+<iframe id="app" src="../web/index.html" width="1280" height="900"></iframe>
+<pre id="results">RUNNING</pre>
+<script>
+"use strict";
+const results = [];
+function check(name, condition) { results.push(`${condition ? "PASS" : "FAIL"} ${name}`); }
+function finish() {
+  const failed = results.filter((r) => r.startsWith("FAIL")).length;
+  document.getElementById("results").textContent =
+    results.join("\n") + `\nCLICKTHROUGH_DONE failed=${failed}`;
+}
+document.getElementById("app").addEventListener("load", () => {
+  const win = document.getElementById("app").contentWindow;
+  const doc = win.document;
+  const wait = setInterval(() => {
+    if (!doc.querySelector("#kpis .kpi")) return;
+    clearInterval(wait);
+    try {
+      const $ = (id) => doc.getElementById(id);
+      check("overview KPIs render", doc.querySelectorAll("#kpis .kpi").length === 4);
+      check("simulated banner visible", doc.body.textContent.includes("Simulated telemetry"));
+
+      // Every nav view switches and titles update.
+      doc.querySelectorAll(".nav").forEach((b) => {
+        b.click();
+        check(`nav ${b.dataset.view}`, doc.getElementById(`view-${b.dataset.view}`).classList.contains("active"));
+      });
+
+      // Attribution: tenant filter narrows rows, tariff input recomputes cost.
+      doc.querySelector('[data-view="attribution"]').click();
+      const allRows = doc.querySelectorAll("#attribution-table tbody tr").length;
+      check("attribution rows render", allRows > 1);
+      const tenantSelect = $("tenant-filter");
+      tenantSelect.value = tenantSelect.options[1].value;
+      tenantSelect.dispatchEvent(new win.Event("input", { bubbles: true }));
+      const scopedRows = doc.querySelectorAll("#attribution-table tbody tr").length;
+      check("tenant filter narrows attribution", scopedRows < allRows && scopedRows > 0);
+      check("tenant table scoped", doc.querySelectorAll("#tenant-table tbody tr").length === 1);
+      const costBefore = $("attribution-kpis").textContent;
+      $("tariff-price").value = "0.50";
+      $("tariff-price").dispatchEvent(new win.Event("input", { bubbles: true }));
+      check("tariff input recomputes cost", $("attribution-kpis").textContent !== costBefore);
+      tenantSelect.value = "";
+      tenantSelect.dispatchEvent(new win.Event("input", { bubbles: true }));
+
+      // Fleet search and class filter.
+      doc.querySelector('[data-view="fleet"]').click();
+      $("fleet-search").value = "node-r01";
+      $("fleet-search").dispatchEvent(new win.Event("input", { bubbles: true }));
+      check("fleet search filters", $("fleet-count").textContent.startsWith("32 of 128"));
+      $("fleet-search").value = "";
+      $("fleet-search").dispatchEvent(new win.Event("input", { bubbles: true }));
+
+      // Policy: viewer denied, admin saves, deny-by-default cap, then apply and rollback.
+      doc.querySelector('[data-view="policy"]').click();
+      $("role").value = "viewer";
+      $("save-policy").click();
+      check("viewer policy save denied", $("policy-result").textContent.includes("Denied"));
+      $("apply-cap").click();
+      check("viewer cap apply denied", $("control-result").textContent.includes("Denied"));
+      $("role").value = "admin";
+      $("policy-mode").value = "approve_then_apply";
+      $("control-enabled").checked = true;
+      $("save-policy").click();
+      check("admin envelope saved", $("policy-result").textContent.includes("Envelope saved"));
+      const gpuId = $("canary-gpu").value;
+      const capNow = Number($("canary-gpu").selectedOptions[0].textContent.match(/cap (\d+)W/)[1]);
+      $("proposed-cap").value = String(capNow - 50);
+      $("apply-cap").click();
+      check("cap denied without approval", $("control-result").textContent.includes("approval required"));
+      $("approved").checked = true;
+      $("apply-cap").click();
+      check("cap applied on simulated actuator", $("control-result").textContent.includes("Applied on simulated actuator"));
+      $("simulate-breach").click();
+      check("guardrail breach rolls back", $("control-result").textContent.includes("Automatic rollback"));
+      $("manual-rollback").click();
+      check("manual rollback runs", $("control-result").textContent.includes("Manual rollback"));
+      check("canary gpu named", gpuId.length > 0);
+
+      // Recommendations decision records audit.
+      doc.querySelector('[data-view="recommendations"]').click();
+      const approve = doc.querySelector("[data-rec]");
+      check("recommendation actions render", Boolean(approve));
+      if (approve) approve.click();
+
+      doc.querySelector('[data-view="audit"]').click();
+      const auditText = doc.querySelector("#audit-table tbody").textContent;
+      check("audit records policy and control", auditText.includes("policy_updated") && auditText.includes("cap_applied"));
+      check("audit records denial", auditText.includes("denied"));
+
+      doc.querySelector('[data-view="benchmark"]').click();
+      check("benchmark renders", doc.querySelectorAll("#benchmark-table tbody tr").length === 2);
+    } catch (error) {
+      check(`exception ${error.message}`, false);
+    }
+    finish();
+  }, 100);
+});
+</script>
+</body></html>

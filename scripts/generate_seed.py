@@ -1,5 +1,5 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
+# Date: 22 December 2026
 # Purpose: Generate web/data.json for the public dashboard from the Python service.
 # Connections: Imports wattline.api, recommendations and benchmark; output consumed by web/app.js.
 """Regenerate the dashboard seed. Data is simulated and labelled in the UI."""
@@ -21,13 +21,14 @@ def main() -> None:
     for side in ("baseline", "trial"):
         benchmark[side]["basis"] = benchmark[side]["basis"].value
     payload = {
-        "generated": "21 December 2026",
+        "generated": "22 December 2026",
         "simulated": True,
         "overview": service.overview(),
         "fleet": [asdict(s) | {"workload_class": s.workload_class.value}
                   for s in service.summaries()],
         "recommendations": [asdict(r) | {"basis": r.basis.value}
                             for r in build_recommendations(service.summaries())],
+        "attribution": service.attribution_view(),
         "policy": service.policy_view(),
         "benchmark": benchmark,
     }

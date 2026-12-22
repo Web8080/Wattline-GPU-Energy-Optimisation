@@ -1,1 +1,71 @@
-{"panels":[{"targets":[{"expr":"sum by (Hostname) (DCGM_FI_DEV_POWER_USAGE)"}],"title":"GPU power by node (DCGM)","type":"timeseries"},{"targets":[{"expr":"avg by (Hostname) (DCGM_FI_DEV_GPU_UTIL)"}],"title":"GPU utilisation (DCGM)","type":"timeseries"},{"targets":[{"expr":"sum(rate(wattline_control_actions_total[1h]))"}],"title":"Wattline control actions (audit export)","type":"stat"}],"schemaVersion":39,"title":"Wattline GPU energy (customer deployment design)","uid":"wattline-energy","version":1}
+{
+ "panels": [
+  {
+   "targets": [
+    {
+     "expr": "sum by (Hostname) (DCGM_FI_DEV_POWER_USAGE)"
+    }
+   ],
+   "title": "GPU power by node (DCGM)",
+   "type": "timeseries"
+  },
+  {
+   "targets": [
+    {
+     "expr": "avg by (Hostname) (DCGM_FI_DEV_GPU_UTIL)"
+    }
+   ],
+   "title": "GPU utilisation (DCGM)",
+   "type": "timeseries"
+  },
+  {
+   "targets": [
+    {
+     "expr": "sum(rate(wattline_control_actions_total[1h]))"
+    }
+   ],
+   "title": "Wattline control actions (audit export)",
+   "type": "stat"
+  },
+  {
+   "targets": [
+    {
+     "expr": "sum by (tenant) (wattline_tenant_energy_kwh)"
+    }
+   ],
+   "title": "Attributed tenant energy kWh (simulated label on series)",
+   "type": "stat"
+  },
+  {
+   "targets": [
+    {
+     "expr": "sum by (kind) (wattline_recommendations)"
+    }
+   ],
+   "title": "Open recommendations by kind (estimated effects)",
+   "type": "stat"
+  },
+  {
+   "targets": [
+    {
+     "expr": "wattline_control_enabled"
+    }
+   ],
+   "title": "Bounded control enabled (deny by default)",
+   "type": "stat"
+  },
+  {
+   "targets": [
+    {
+     "expr": "sum(wattline_idle_gpus)"
+    }
+   ],
+   "title": "Idle GPUs",
+   "type": "timeseries"
+  }
+ ],
+ "schemaVersion": 39,
+ "title": "Wattline GPU energy",
+ "uid": "wattline-energy",
+ "version": 1
+}

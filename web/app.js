@@ -1,5 +1,5 @@
 // Author: Victor Ibhafidon
-// Date: 21 December 2026
+// Date: 22 December 2026
 // Purpose: Wattline dashboard behaviour over simulated seed data, mirroring server policy rules.
 // Connections: Reads web/data.json from scripts/generate_seed.py; policy logic mirrors src/wattline/policy.py.
 "use strict";
@@ -7,6 +7,7 @@
 const TITLES = {
   overview: ["Overview", "Fleet energy, idle capacity and control state"],
   fleet: ["Fleet", "Every GPU, workload, cap and measurement state"],
+  attribution: ["Attribution and cost", "Workload and tenant energy, tariff cost, estimated carbon"],
   recommendations: ["Recommendations", "Exception queue with estimated effects and methods"],
   policy: ["Policy and control", "Administrator envelopes, canary trials, guardrails and rollback"],
   benchmark: ["Benchmark", "Before and after energy, throughput and latency on the same workload"],
@@ -89,6 +90,36 @@ function renderFleet() {
       `<td>${g.avg_utilisation_pct}%</td><td>${state.caps[g.gpu_id]}W</td><td>${g.energy_kwh} kWh</td>` +
       `<td class="state ${cls}">${label}</td></tr>`;
   }).join("") || `<tr><td colspan="9">No GPUs match. Clear the search or filter.</td></tr>`;
+}
+
+
+function renderAttribution() {
+  const a = state.data.attribution;
+  const tenant = $("tenant-filter").value;
+  const price = Math.max(0, Number($("tariff-price").value) || 0);
+  const pue = Math.max(1, Number($("tariff-pue").value) || 1);
+  const rows = a.workloads.filter((w) => !tenant || w.tenant_id === tenant);
+  const kwh = rows.reduce((sum, w) => sum + w.kwh, 0);
+  const cost = kwh * pue * price;
+  const carbon = rows.reduce((sum, w) => sum + w.carbon_kg, 0);
+  $("attribution-kpis").innerHTML = [
+    kpi("Energy, window", `${kwh.toFixed(2)} kWh`, tenant ? `attributed to ${tenant}, simulated` : "fleet counter delta, simulated counters"),
+    kpi("Tariff cost", `GBP ${cost.toFixed(2)}`, `at GBP ${price.toFixed(2)}/kWh, PUE ${pue}, illustrative tariff`),
+    kpi("Carbon", `${carbon.toFixed(2)} kg`, "estimated, sourced factor in report"),
+    kpi("Idle energy", `${a.idle.kwh} kWh`, "visible, not allocated to tenants"),
+  ].join("");
+  $("attribution-note").textContent = a.basis_note + " Tariff inputs recompute cost live; energy and carbon do not change.";
+  document.querySelector("#attribution-table tbody").innerHTML = rows.map((w) =>
+    `<tr><td>${esc(w.workload_id)}${w.protected ? " (protected)" : ""}</td><td>${esc(w.tenant_id)}</td>` +
+    `<td>${esc(w.workload_class.replaceAll("_", " "))}</td><td>${w.gpus}</td><td>${w.kwh} kWh</td>` +
+    `<td>${w.share_of_fleet_pct}%</td><td>GBP ${(w.kwh * pue * price).toFixed(2)}</td>` +
+    `<td>${w.carbon_kg} kg</td><td><span class="tag attributed">Attributed</span></td></tr>`).join("") ||
+    `<tr><td colspan="9">No workloads for this tenant.</td></tr>`;
+  $("idle-note").textContent = `Idle: ${a.idle.kwh} kWh. ${a.idle.method}. ${a.idle.note}`;
+  const tenants = a.tenants.filter((x) => !tenant || x.tenant_id === tenant);
+  document.querySelector("#tenant-table tbody").innerHTML = tenants.map((x) =>
+    `<tr><td>${esc(x.tenant_id)}</td><td>${x.workloads}</td><td>${x.gpus}</td>` +
+    `<td>${x.kwh} kWh</td><td>GBP ${(x.kwh * pue * price).toFixed(2)}</td><td>${x.carbon_kg} kg</td></tr>`).join("");
 }
 
 function renderRecommendations() {
@@ -240,12 +271,17 @@ async function init() {
   document.querySelectorAll(".nav").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
   $("fleet-search").addEventListener("input", renderFleet);
   $("fleet-filter").addEventListener("change", renderFleet);
+  const tenants = [...new Set(state.data.attribution.tenants.map((x) => x.tenant_id))].sort();
+  $("tenant-filter").innerHTML = `<option value="">All tenants (operator view)</option>` +
+    tenants.map((x) => `<option value="${esc(x)}">${esc(x)} only</option>`).join("");
+  ["tenant-filter", "tariff-price", "tariff-pue"].forEach((id) =>
+    $(id).addEventListener("input", renderAttribution));
   ["min-cap", "max-cap", "step"].forEach((id) => $(id).addEventListener("input", syncPolicyOutputs));
   $("save-policy").addEventListener("click", savePolicy);
   $("apply-cap").addEventListener("click", applyCap);
   $("simulate-breach").addEventListener("click", () => rollback("breach"));
   $("manual-rollback").addEventListener("click", () => rollback("manual"));
-  renderOverview(); renderFleet(); renderRecommendations(); renderPolicy(); renderBenchmark(); renderAudit();
+  renderOverview(); renderFleet(); renderAttribution(); renderRecommendations(); renderPolicy(); renderBenchmark(); renderAudit();
   audit("system", "session_started", "cluster-lon-1", "Observe mode, control disabled, simulated telemetry", "recorded");
 }
 

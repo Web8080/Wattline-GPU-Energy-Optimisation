@@ -20,6 +20,7 @@ from .adapters import SimulatedNVMLActuator
 from .benchmark import run_benchmark
 from .controller import Controller, GuardrailReading
 from .energy import counter_delta_kwh
+from .metrics import render_metrics
 from .models import ControlMode, PolicyEnvelope, WorkloadClass
 from .recommendations import GpuSummary, build_recommendations
 from .reporting import attribution_report
@@ -205,6 +206,14 @@ def make_handler(service: WattlineService):
         def log_message(self, *args):  # keep evaluation logs clean
             pass
 
+        def _send_text(self, status: int, text: str, content_type: str) -> None:
+            body = text.encode()
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def _send(self, status: int, payload: dict) -> None:
             body = json.dumps(payload).encode()
             self.send_response(status)
@@ -243,6 +252,10 @@ def make_handler(service: WattlineService):
                 "/api/policy": service.policy_view,
                 "/api/audit": lambda: {"events": service.audit_view()},
             }
+            if self.path == "/metrics":
+                self._send_text(200, render_metrics(service),
+                                "text/plain; version=0.0.4; charset=utf-8")
+                return
             if self.path == "/api/attribution":
                 # A tenant-scoped caller sees only its own attribution.
                 self._send(200, service.attribution_view(self._tenant()))
