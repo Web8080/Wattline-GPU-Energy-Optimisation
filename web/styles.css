@@ -18,7 +18,7 @@ body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;ba
 .side-card{margin-top:auto;border:1px solid #33448A;border-radius:var(--radius);padding:14px}
 .side-label{margin:0;color:#AFC0EA;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .side-value{margin:4px 0;font-size:20px;font-weight:650;color:#fff}
-.side-note,.side-foot{color:#AFC0EA;font-size:12.5px;line-height:1.5}
+.side-note{color:#AFC0EA;font-size:12.5px;line-height:1.5}
 main{flex:1;min-width:0;padding:22px 26px 40px}
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
 h1{margin:0;font-size:28px;color:var(--navy)}
@@ -75,7 +75,7 @@ input[type=range]{width:100%;accent-color:var(--teal-dark)}
   .sidebar{width:100%;flex:none}
   .sidebar nav{display:flex;flex-wrap:wrap;gap:6px}
   .nav{width:auto}
-  .side-card,.side-foot{display:none}
+  .side-card{display:none}
   .kpis,.kpis.small{grid-template-columns:repeat(2,1fr)}
   .grid-2{grid-template-columns:1fr}
   main{padding:16px}

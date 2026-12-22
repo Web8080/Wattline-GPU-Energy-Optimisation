@@ -115,6 +115,14 @@ class TestDashboardControlContract(unittest.TestCase):
         self.assertIn("Simulated telemetry", self.html)
         self.assertIn("No real hardware is controlled", self.html)
 
+    def test_no_visible_author_or_licence_footer(self):
+        visible = re.sub(r"<!--.*?-->", "", self.html, flags=re.S)
+        self.assertNotIn("side-foot", visible)
+        self.assertNotIn("Author: Victor Ibhafidon", visible)
+        self.assertNotIn("Licence: MIT", visible)
+        self.assertNotIn("Cluster cluster-lon-1", visible)
+        self.assertIn("Simulated telemetry", visible)
+
 
 if __name__ == "__main__":
     unittest.main()
