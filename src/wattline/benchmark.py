@@ -1,7 +1,7 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
-# Purpose: Repeatable A/B benchmark comparing energy, throughput and latency before and after a cap.
-# Connections: Drives simulator.py; results feed api.py and the README evidence section.
+# Date: 23 December 2026
+# Purpose: Repeatable A/B benchmark and circuit ceiling replay on identical simulated traffic.
+# Connections: Drives simulator.py; results feed api.py, the dashboard Benchmark view and README evidence.
 """Benchmark harness.
 
 Design: alternating A/B order, warm-up excluded, at least three repetitions,
@@ -89,4 +89,99 @@ def run_benchmark(baseline_cap_w: float = 700.0, trial_cap_w: float = 550.0,
         "basis": "measured_counter_delta on simulated telemetry",
         "simulated": True,
         "note": "Harness proof on synthetic data. Not a saving claim for any real fleet.",
+    }
+
+
+def circuit_ceiling_replay(ceiling_kw: float = 4.0, gpus: int = 8,
+                           minutes: int = 60, seed: int = 42) -> dict:
+    """Replay identical simulated traffic with and without a rack ceiling.
+
+    One deterministic demand profile per GPU is generated once and replayed
+    twice: baseline at the device maximum cap, then under a Wattline policy
+    that scales caps proportionally so the rack total stays at or below the
+    circuit ceiling. Throughput follows the same declared sub-linear model
+    as the A/B harness. Simulated traffic proves the replay and the policy
+    arithmetic, not a saving on real hardware, and the disclosure travels
+    with every result.
+    """
+    import math
+    import random
+
+    if ceiling_kw <= 0 or gpus < 1 or minutes < 1:
+        raise ValueError("ceiling, gpus and minutes must be positive")
+    fleet = build_fleet(seed=seed, racks=1, nodes_per_rack=1, gpus_per_node=gpus)
+    rng = random.Random(seed + 7)
+    phases = [rng.uniform(0, 6.28) for _ in fleet.gpus]
+    # Identical demand for both arms: uncapped watts each GPU wants per minute.
+    demand: list[list[float]] = []
+    for minute in range(minutes):
+        row = []
+        for i, gpu in enumerate(fleet.gpus):
+            util = 72.0 + 24.0 * math.sin(minute / 9.0 + phases[i]) + rng.uniform(-2, 2)
+            util = max(5.0, min(99.0, util))
+            row.append(gpu.idle_w + (gpu.power_max_w - gpu.idle_w) * (util / 100.0) ** 1.15)
+        demand.append(row)
+
+    ceiling_w = ceiling_kw * 1000.0
+
+    def run_arm(policy: bool) -> dict:
+        series_kw, energy_j, tokens, over_minutes = [], 0.0, 0.0, 0
+        for row in demand:
+            if policy and sum(row) > ceiling_w:
+                scale = ceiling_w / sum(row)
+                delivered = [max(gpu.power_min_w, want * scale)
+                             for gpu, want in zip(fleet.gpus, row)]
+                # Minimum caps could in principle breach the ceiling; trim
+                # the largest allocations until the ceiling holds exactly.
+                while sum(delivered) > ceiling_w:
+                    i = delivered.index(max(delivered))
+                    delivered[i] -= min(10.0, sum(delivered) - ceiling_w)
+            else:
+                delivered = [min(want, gpu.power_max_w)
+                             for gpu, want in zip(fleet.gpus, row)]
+            total_w = sum(delivered)
+            series_kw.append(round(total_w / 1000.0, 3))
+            if total_w > ceiling_w + 1e-9:
+                over_minutes += 1
+            energy_j += total_w * 60.0
+            for gpu, watts in zip(fleet.gpus, delivered):
+                ratio = watts / gpu.power_max_w
+                tokens += 1025.0 * (ratio ** 0.45) * 60.0
+        seconds = minutes * 60.0
+        return {
+            "series_kw": series_kw,
+            "energy_kwh": round(energy_j / 3_600_000.0, 4),
+            "energy_joules": round(energy_j, 1),
+            "tokens": int(round(tokens)),
+            "tokens_per_second": round(tokens / seconds, 1),
+            "tokens_per_joule": round(tokens / energy_j, 4) if energy_j else 0.0,
+            "time_over_ceiling_minutes": over_minutes,
+            "time_over_ceiling_pct": round(over_minutes / minutes * 100.0, 1),
+            "peak_kw": max(series_kw) if series_kw else 0.0,
+        }
+
+    baseline = run_arm(policy=False)
+    policy = run_arm(policy=True)
+    return {
+        "simulated": True,
+        "basis": "estimated from declared simulated demand and throughput model",
+        "ceiling_kw": ceiling_kw,
+        "gpus": gpus,
+        "minutes": minutes,
+        "identical_traffic": True,
+        "baseline": baseline,
+        "policy": policy,
+        "energy_change_pct": round(
+            (policy["energy_kwh"] - baseline["energy_kwh"])
+            / baseline["energy_kwh"] * 100.0, 2) if baseline["energy_kwh"] else 0.0,
+        "tokens_change_pct": round(
+            (policy["tokens"] - baseline["tokens"]) / baseline["tokens"] * 100.0, 2)
+        if baseline["tokens"] else 0.0,
+        "method": ("same deterministic demand profile replayed twice; baseline at device "
+                   "maximum cap; policy scales caps proportionally to hold the rack at "
+                   "or below the circuit ceiling; throughput from the declared "
+                   "sub-linear cap model"),
+        "disclosure": ("Simulated traffic on simulated GPUs. This replay proves the "
+                       "ceiling policy arithmetic and the evidence format. It is not a "
+                       "measured saving and not a claim about any real fleet."),
     }

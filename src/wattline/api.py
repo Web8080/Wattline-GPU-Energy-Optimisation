@@ -1,5 +1,5 @@
 # Author: Victor Ibhafidon
-# Date: 22 December 2026
+# Date: 23 December 2026
 # Purpose: HTTP JSON API with role-based access control over fleet, policy, control and audit.
 # Connections: Wraps simulator, controller, recommendations and benchmark; serves the dashboard data.
 """API layer (standard library HTTP server for the evaluation build).
@@ -17,7 +17,7 @@ from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .adapters import SimulatedNVMLActuator
-from .benchmark import run_benchmark
+from .benchmark import circuit_ceiling_replay, run_benchmark
 from .controller import Controller, GuardrailReading
 from .energy import counter_delta_kwh
 from .metrics import render_metrics
@@ -296,9 +296,16 @@ def make_handler(service: WattlineService):
                     self._send(200, service.guardrail_check(payload))
             elif self.path == "/api/benchmark":
                 if self._require("operator"):
-                    self._send(200, run_benchmark(
+                    result = run_benchmark(
                         float(payload.get("baseline_cap_w", 700)),
-                        float(payload.get("trial_cap_w", 550))))
+                        float(payload.get("trial_cap_w", 550)))
+                    result["circuit_ceiling_replay"] = circuit_ceiling_replay(
+                        float(payload.get("ceiling_kw", 4.0)))
+                    self._send(200, result)
+            elif self.path == "/api/benchmark/replay":
+                if self._require("operator"):
+                    self._send(200, circuit_ceiling_replay(
+                        float(payload.get("ceiling_kw", 4.0))))
             else:
                 self._send(404, {"error": "not found"})
 

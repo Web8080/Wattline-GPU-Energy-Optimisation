@@ -1,6 +1,6 @@
 # Author: Victor Ibhafidon
-# Date: 22 December 2026
-# Purpose: Tariff, carbon and workload attribution reporting with basis labels kept separate.
+# Date: 23 December 2026
+# Purpose: Tariff, carbon, attribution and per-run energy receipts with basis labels kept separate.
 # Connections: Consumes energy.py figures and api.py summaries; feeds dashboard and API reports.
 """Tariff and carbon reporting, workload attribution views.
 
@@ -57,10 +57,14 @@ class CarbonFactor:
     kg_per_kwh: float
     source: str
     valid_for: str
+    location_basis: str = "grid average, location not specified"
+    as_of: str = "evaluation default, undated"
 
     def __post_init__(self) -> None:
         if self.kg_per_kwh < 0 or not self.source.strip() or not self.valid_for.strip():
             raise ValueError("carbon factor, source and validity are all required")
+        if not self.location_basis.strip() or not self.as_of.strip():
+            raise ValueError("carbon location basis and as-of date are required")
 
 
 DEFAULT_TARIFF = Tariff(name="illustrative-uk-industrial",
@@ -92,8 +96,53 @@ def cost_and_carbon(energy: EnergyFigure, tariff: Tariff, carbon: CarbonFactor,
         "carbon_basis": co2.basis.value,
         "carbon_factor_kg_per_kwh": carbon.kg_per_kwh,
         "carbon_factor_source": carbon.source,
+        "carbon_factor_valid_for": carbon.valid_for,
+        "carbon_location_basis": carbon.location_basis,
+        "carbon_factor_as_of": carbon.as_of,
         "tariff_name": tariff.name,
         "tariff_source": tariff.source,
+    }
+
+
+def energy_receipt(subject: str, energy: EnergyFigure, tariff: Tariff = DEFAULT_TARIFF,
+                   carbon: CarbonFactor = DEFAULT_CARBON, window: str = "last simulated hour",
+                   peak_share: float = 0.25) -> dict:
+    """One auditable receipt for a workload run or attribution record.
+
+    Joules and kWh carry the energy basis. Cost inherits that basis.
+    Carbon is always estimated and carries its factor provenance: source,
+    validity, location basis and as-of date, plus the facility overhead
+    treatment. The method string states exactly how the figure was made
+    so a reviewer can reproduce or challenge it.
+    """
+    figures = cost_and_carbon(energy, tariff, carbon, peak_share=peak_share)
+    return {
+        "subject": subject,
+        "window": window,
+        "simulated": True,
+        "joules": round(energy.kwh * 3_600_000.0, 1),
+        "kwh": round(energy.kwh, 4),
+        "basis": energy.basis.value,
+        "method": (f"{energy.method}; facility energy at PUE {tariff.pue}; "
+                   f"cost at blended tariff {figures['blended_price_gbp_per_kwh']} GBP/kWh "
+                   f"with peak share {peak_share} assumed; carbon estimated from "
+                   f"facility kWh, never measured"),
+        "cost_gbp": figures["cost_gbp"],
+        "cost_basis": figures["cost_basis"],
+        "facility_kwh": figures["facility_kwh"],
+        "pue": tariff.pue,
+        "tariff_name": tariff.name,
+        "tariff_source": tariff.source,
+        "carbon_kg": figures["carbon_kg"],
+        "carbon_basis": figures["carbon_basis"],
+        "carbon_provenance": {
+            "factor_kg_per_kwh": carbon.kg_per_kwh,
+            "source": carbon.source,
+            "valid_for": carbon.valid_for,
+            "location_basis": carbon.location_basis,
+            "as_of": carbon.as_of,
+            "facility_overhead": f"PUE {tariff.pue} applied before the factor",
+        },
     }
 
 
@@ -131,6 +180,7 @@ def attribution_report(rows: list[dict], tariff: Tariff = DEFAULT_TARIFF,
         view = {k: (round(v, 4) if isinstance(v, float) else v)
                 for k, v in entry.items()}
         view.update(cost_and_carbon(figure, tariff, carbon))
+        view["receipt"] = energy_receipt(entry["workload_id"], figure, tariff, carbon)
         view["share_of_fleet_pct"] = round(
             entry["kwh"] / total_kwh * 100, 2) if total_kwh else 0.0
         workload_views.append(view)
@@ -145,9 +195,15 @@ def attribution_report(rows: list[dict], tariff: Tariff = DEFAULT_TARIFF,
         t["kwh"] += view["kwh"]
         t["cost_gbp"] += view["cost_gbp"]
         t["carbon_kg"] += view["carbon_kg"]
-    tenant_views = [{k: (round(v, 4) if isinstance(v, float) else v)
-                     for k, v in t.items()}
-                    for t in sorted(tenants.values(), key=lambda x: -x["kwh"])]
+    tenant_views = []
+    for t in sorted(tenants.values(), key=lambda x: -x["kwh"]):
+        view = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in t.items()}
+        view["receipt"] = energy_receipt(
+            t["tenant_id"],
+            EnergyFigure(t["kwh"], MeasurementBasis.ATTRIBUTED,
+                         "sum_of_attributed_workload_counter_deltas"),
+            tariff, carbon)
+        tenant_views.append(view)
 
     fleet = cost_and_carbon(
         EnergyFigure(total_kwh, MeasurementBasis.MEASURED_COUNTER,
@@ -157,6 +213,11 @@ def attribution_report(rows: list[dict], tariff: Tariff = DEFAULT_TARIFF,
         "data_label": "Simulated telemetry for evaluation. No real hardware is controlled.",
         "window": "last simulated hour",
         "fleet": fleet,
+        "fleet_receipt": energy_receipt(
+            "fleet",
+            EnergyFigure(total_kwh, MeasurementBasis.MEASURED_COUNTER,
+                         "sum_of_gpu_counter_deltas"),
+            tariff, carbon),
         "idle": {
             "kwh": round(idle_kwh_estimate, 4),
             "basis": MeasurementBasis.ATTRIBUTED.value,
