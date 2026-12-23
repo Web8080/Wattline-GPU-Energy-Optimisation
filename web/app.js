@@ -1,5 +1,5 @@
 // Author: Victor Ibhafidon
-// Date: 22 December 2026
+// Date: 23 December 2026
 // Purpose: Wattline dashboard behaviour over simulated seed data, mirroring server policy rules.
 // Connections: Reads web/data.json from scripts/generate_seed.py; policy logic mirrors src/wattline/policy.py.
 "use strict";
@@ -113,8 +113,9 @@ function renderAttribution() {
     `<tr><td>${esc(w.workload_id)}${w.protected ? " (protected)" : ""}</td><td>${esc(w.tenant_id)}</td>` +
     `<td>${esc(w.workload_class.replaceAll("_", " "))}</td><td>${w.gpus}</td><td>${w.kwh} kWh</td>` +
     `<td>${w.share_of_fleet_pct}%</td><td>GBP ${(w.kwh * pue * price).toFixed(2)}</td>` +
-    `<td>${w.carbon_kg} kg</td><td><span class="tag attributed">Attributed</span></td></tr>`).join("") ||
-    `<tr><td colspan="9">No workloads for this tenant.</td></tr>`;
+    `<td>${w.carbon_kg} kg</td><td><span class="tag attributed">Attributed</span></td>` +
+    `<td class="receipt">${w.receipt ? `${w.receipt.joules.toLocaleString("en-GB")} J · ${esc(w.receipt.method)} · Carbon factor ${w.receipt.carbon_provenance.factor_kg_per_kwh} kg/kWh, ${esc(w.receipt.carbon_provenance.source)}` : "receipt unavailable"}</td></tr>`).join("") ||
+    `<tr><td colspan="10">No workloads for this tenant.</td></tr>`;
   $("idle-note").textContent = `Idle: ${a.idle.kwh} kWh. ${a.idle.method}. ${a.idle.note}`;
   const tenants = a.tenants.filter((x) => !tenant || x.tenant_id === tenant);
   document.querySelector("#tenant-table tbody").innerHTML = tenants.map((x) =>
@@ -131,6 +132,7 @@ function renderRecommendations() {
       `<span class="tag estimated">Estimated</span></div>` +
       `<p>${esc(r.detail)}</p>` +
       `<p class="meta">Subject ${esc(r.subject)} · Estimated saving ${r.estimated_saving_kwh_per_day} kWh/day · Method: ${esc(r.method)} · Risk: ${esc(r.risk)}</p>` +
+      `<p class="meta">Confidence ${r.confidence_pct}% (${esc(r.confidence_basis)}) · Forecast saving ${r.forecast_saving_kwh_per_day_low} to ${r.forecast_saving_kwh_per_day_high} kWh/day, ${esc(r.forecast_basis)} · Rack ${esc(r.rack_id)} ${r.rack_power_kw} kW of ${r.rack_ceiling_kw} kW ceiling, headroom ${r.rack_headroom_kw} kW · Rollback guardrail: ${esc(r.rollback_guardrail)}</p>` +
       (status ? `<p class="meta"><strong>${esc(status)}</strong></p>` :
         `<div class="button-row"><button data-rec="${esc(r.rec_id)}" data-decision="Approved for canary planning">Approve</button>` +
         `<button data-rec="${esc(r.rec_id)}" data-decision="Dismissed">Dismiss</button></div>`) + `</div>`;
@@ -243,6 +245,59 @@ function renderBenchmark() {
     kpi("Throughput change", `${b.throughput_change_pct}%`, "trade-off shown, not hidden"),
     kpi("p95 latency change", `${b.p95_latency_change_pct}%`, "guardrail tolerance is 2 percent"),
   ].join("");
+  renderReplay();
+}
+
+function renderReplay() {
+  const r = state.data.replay;
+  if (!r) return;
+  $("replay-note").textContent =
+    `Identical simulated traffic replayed twice on ${r.gpus} simulated GPUs over ${r.minutes} minutes. ` +
+    `Circuit ceiling ${r.ceiling_kw} kW. Basis: ${r.basis}. Method: ${r.method}.`;
+  document.querySelector("#replay-table tbody").innerHTML =
+    [["Baseline, device maximum cap", r.baseline], ["Wattline policy, ceiling held", r.policy]].map(([label, a]) =>
+      `<tr><td>${esc(label)}</td><td>${a.energy_kwh} kWh</td><td>${a.tokens.toLocaleString("en-GB")}</td>` +
+      `<td>${a.tokens_per_second}</td><td>${a.tokens_per_joule}</td>` +
+      `<td>${a.time_over_ceiling_minutes} min (${a.time_over_ceiling_pct}%)</td><td>${a.peak_kw} kW</td></tr>`).join("");
+  $("replay-kpis").innerHTML = [
+    kpi("Energy change", `${r.energy_change_pct}%`, "policy against baseline, simulated replay"),
+    kpi("Output tokens change", `${r.tokens_change_pct}%`, "trade-off shown, not hidden"),
+    kpi("Time over ceiling", `${r.baseline.time_over_ceiling_minutes} to ${r.policy.time_over_ceiling_minutes} min`, "baseline to policy"),
+    kpi("Tokens per joule", `${r.baseline.tokens_per_joule} to ${r.policy.tokens_per_joule}`, "baseline to policy, estimated"),
+  ].join("");
+  $("replay-disclosure").textContent = r.disclosure;
+  drawReplayChart(r);
+}
+
+function drawReplayChart(r) {
+  const canvas = $("replay-chart");
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth || 640, height = 240;
+  canvas.width = width * ratio; canvas.height = height * ratio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const all = [...r.baseline.series_kw, ...r.policy.series_kw, r.ceiling_kw];
+  const min = Math.min(...all) * 0.97, max = Math.max(...all) * 1.03;
+  const x = (i) => 40 + (i / (r.minutes - 1)) * (width - 54);
+  const y = (v) => height - 30 - ((v - min) / (max - min)) * (height - 56);
+  ctx.strokeStyle = "#D9DEEA"; ctx.fillStyle = "#5A657D"; ctx.font = "12px Segoe UI, Arial";
+  [min, r.ceiling_kw, max].forEach((v) => {
+    ctx.beginPath(); ctx.moveTo(40, y(v)); ctx.lineTo(width - 14, y(v)); ctx.stroke();
+    ctx.fillText(v.toFixed(1), 4, y(v) + 4);
+  });
+  const line = (series, colour) => {
+    ctx.beginPath();
+    series.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
+    ctx.strokeStyle = colour; ctx.lineWidth = 2.5; ctx.stroke();
+  };
+  line(r.baseline.series_kw, "#B42318");
+  line(r.policy.series_kw, "#0B6E77");
+  ctx.setLineDash([6, 4]); ctx.strokeStyle = "#7A4A00"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, y(r.ceiling_kw)); ctx.lineTo(width - 14, y(r.ceiling_kw)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#B42318"; ctx.fillText("Baseline kW", 44, 16);
+  ctx.fillStyle = "#0B6E77"; ctx.fillText("Wattline policy kW", 140, 16);
+  ctx.fillStyle = "#7A4A00"; ctx.fillText(`Circuit ceiling ${r.ceiling_kw} kW`, 290, 16);
 }
 
 function renderAudit() {

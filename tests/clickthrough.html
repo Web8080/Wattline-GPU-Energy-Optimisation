@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Author: Victor Ibhafidon | Date: 22 December 2026 | Purpose: Dashboard control click-through driver for headless browser test. Connections: Loads web/index.html in an iframe and clicks its controls. -->
+<!-- Author: Victor Ibhafidon | Date: 23 December 2026 | Purpose: Dashboard control click-through driver for headless browser test. Connections: Loads web/index.html in an iframe and clicks its controls. -->
 <html lang="en-GB"><head><meta charset="utf-8"><title>clickthrough</title></head>
 <body>
 <iframe id="app" src="../web/index.html" width="1280" height="900"></iframe>
@@ -94,6 +94,17 @@ document.getElementById("app").addEventListener("load", () => {
 
       doc.querySelector('[data-view="benchmark"]').click();
       check("benchmark renders", doc.querySelectorAll("#benchmark-table tbody tr").length === 2);
+      check("circuit ceiling replay renders", doc.querySelectorAll("#replay-table tbody tr").length === 2);
+      check("replay disclosure visible", $("replay-disclosure").textContent.includes("Simulated traffic"));
+      check("replay ceiling named", $("replay-note").textContent.includes("Circuit ceiling"));
+      doc.querySelector('[data-view="attribution"]').click();
+      check("energy receipt visible", doc.querySelector("#attribution-table tbody").textContent.includes("Carbon factor"));
+      doc.querySelector('[data-view="recommendations"]').click();
+      const recText = $("rec-list").textContent;
+      check("recommendation confidence visible", recText.includes("Confidence"));
+      check("recommendation forecast interval visible", recText.includes("Forecast saving"));
+      check("recommendation rollback guardrail visible", recText.includes("Rollback guardrail"));
+      check("no visible author footer", !doc.body.textContent.includes("Licence: MIT"));
     } catch (error) {
       check(`exception ${error.message}`, false);
     }

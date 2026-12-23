@@ -1,4 +1,4 @@
-/* Author: Victor Ibhafidon | Date: 21 December 2026 | Purpose: Wattline enterprise dashboard design system, navy and teal tokens from the logo. Connections: Styles web/index.html, driven by web/app.js. */
+/* Author: Victor Ibhafidon | Date: 23 December 2026 | Purpose: Wattline enterprise dashboard design system, navy and teal tokens from the logo. Connections: Styles web/index.html, driven by web/app.js. */
 :root{
   --navy:#111F51; --navy-2:#1B2C6B; --teal:#19CEDA; --teal-dark:#0B6E77;
   --ink:#17203A; --muted:#5A657D; --line:#D9DEEA; --surface:#FFFFFF;
@@ -81,3 +81,5 @@ input[type=range]{width:100%;accent-color:var(--teal-dark)}
   main{padding:16px}
 }
 @media(max-width:520px){.kpis,.kpis.small{grid-template-columns:1fr}.topbar{flex-direction:column}}
+
+td.receipt{max-width:340px;white-space:normal;word-break:break-word;font-size:12px;color:var(--muted)}
