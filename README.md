@@ -102,6 +102,31 @@ Day 2 of the build week, 22 December 2026:
   tests run everywhere, including CI.
 - 47 automated tests, CI, repository checks.
 
+Day 3 of the build week, 23 December 2026:
+
+- Circuit ceiling replay in the Benchmark view: identical simulated
+  traffic replayed twice on 8 simulated GPUs over 60 minutes, baseline at
+  device maximum cap against a Wattline policy that scales caps
+  proportionally to hold the rack at or below a 4.0 kW circuit ceiling.
+  Chart with ceiling line, output tokens, tokens per second, tokens per
+  joule, time over ceiling, and the simulation disclosure printed under
+  the chart. Basis estimated from the declared demand and throughput
+  model, never a measured saving.
+- Energy receipts: every workload run, tenant total and fleet total in
+  the attribution report carries a receipt with joules, kWh, cost,
+  carbon estimate, basis, method string and carbon provenance (factor,
+  source, validity, location basis, as-of date, facility overhead
+  treatment). Cost inherits the energy basis, carbon is always
+  estimated. Receipts render in the dashboard attribution table and in
+  the API.
+- Optimiser depth: recommendations carry confidence with its basis,
+  rack power against circuit ceiling with headroom, an estimated
+  forecast interval for the daily saving, and the named rollback
+  guardrail. New kinds: rack ceiling protection and batch tariff window
+  shifting. Nothing applies itself, deny by default stands.
+- 56 automated tests including replay, receipt and optimiser checks and
+  an extended dashboard click-through, CI, repository checks.
+
 Customer deployment design and roadmap items are labelled in
 [docs/architecture-security-api.md](docs/architecture-security-api.md).
 
@@ -293,6 +318,20 @@ energy but worsens joules per token and tail latency beyond the 2 percent
 guardrail tolerance, so Wattline would roll it back. That is the point of
 the harness: trade-offs shown, not hidden. Not a saving claim for any fleet.
 
+Circuit ceiling replay, identical simulated traffic, 8 simulated GPUs,
+60 minutes, ceiling 4.0 kW:
+
+| Arm | Energy | Output tokens | Tokens per second | Tokens per joule | Time over ceiling | Peak |
+|---|---|---|---|---|---|---|
+| Baseline, device maximum cap | 4.0297 kWh | 25,284,039 | 7023.3 | 1.7429 | 34 min | 4.347 kW |
+| Wattline policy, ceiling held | 3.9278 kWh | 24,999,512 | 6944.3 | 1.768 | 0 min | 4.0 kW |
+
+Energy change minus 2.53 percent, output tokens change minus 1.13
+percent. Basis: estimated from the declared simulated demand and
+throughput model. Simulated traffic on simulated GPUs: this replay
+proves the ceiling policy arithmetic and the evidence format. It is not
+a measured saving and not a claim about any real fleet.
+
 ## Business analysis
 
 Buyer: VP Infrastructure, Head of Data Centre Operations, AI cloud platform
@@ -327,6 +366,7 @@ Roles via `X-Role` header in evaluation: viewer, operator, admin. Routes:
 `/api/health`, `/api/overview`, `/api/fleet`, `/api/recommendations`,
 `/api/attribution`, `/api/tenants/<tenant>/energy`, `/api/policy`,
 `/api/control/apply`, `/api/control/guardrails`, `/api/benchmark`,
+`/api/benchmark/replay`,
 `/api/audit`, and Prometheus text at `/metrics`. Write routes require admin or operator as
 documented in [docs/architecture-security-api.md](docs/architecture-security-api.md).
 No secrets are required or stored. No language model key is used; the

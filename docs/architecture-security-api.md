@@ -57,14 +57,15 @@ Implemented in `src/wattline/api.py`. Roles viewer, operator, admin via
 | GET /api/health | viewer | Liveness, simulated flag |
 | GET /api/overview | viewer | Fleet KPIs, rack detail, power series |
 | GET /api/fleet | viewer | Per-GPU summaries |
-| GET /api/recommendations | viewer | Exception queue, estimated effects |
+| GET /api/recommendations | viewer | Exception queue, estimated effects, confidence, forecast interval, rack headroom, rollback guardrail |
 | GET /api/policy | viewer | Current envelope |
 | POST /api/policy | admin | Update envelope, version increments, audited |
 | POST /api/control/apply | admin | Apply cap inside envelope, deny by default |
 | POST /api/control/guardrails | operator | Guardrail check, automatic rollback |
-| POST /api/benchmark | operator | A/B benchmark, simulated and labelled |
+| POST /api/benchmark | operator | A/B benchmark plus circuit ceiling replay, simulated and labelled |
+| POST /api/benchmark/replay | operator | Circuit ceiling replay, identical simulated traffic, disclosure included |
 | GET /api/audit | viewer | Audit events |
-| GET /api/attribution | viewer, X-Tenant scopes | Workload and tenant energy, tariff cost, estimated carbon |
+| GET /api/attribution | viewer, X-Tenant scopes | Workload and tenant energy, tariff cost, estimated carbon, energy receipt per record with method and carbon provenance |
 | GET /api/tenants/<tenant>/energy | viewer, X-Tenant must match | Tenant counter-delta energy, isolation enforced |
 | GET /metrics | viewer | Prometheus exposition, simulated label on every series |
 
