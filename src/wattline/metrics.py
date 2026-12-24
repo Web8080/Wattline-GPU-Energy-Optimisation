@@ -1,5 +1,5 @@
 # Author: Victor Ibhafidon
-# Date: 22 December 2026
+# Date: 24 December 2026
 # Purpose: Prometheus exposition of Wattline fleet, energy, policy and audit metrics.
 # Connections: Reads api.py service state; scraped by Prometheus, charted by Grafana dashboard.
 """Prometheus export.
@@ -88,5 +88,19 @@ def render_metrics(service) -> str:
            "Estimated tenant carbon over the window, kg CO2e. Always estimated.", "gauge",
            [f"wattline_tenant_carbon_kg{_labels(tenant=t['tenant_id'], basis='estimated', simulated='true')} {t['carbon_kg']}"
             for t in report["tenants"]])
+
+    budgets = service.budgets_view()["budgets"]
+    metric("wattline_budget_pct_used",
+           "Energy budget percent used by scope. Tenant splits are attributed, projections estimated.",
+           "gauge",
+           [f"wattline_budget_pct_used{_labels(scope_type=b['scope_type'], scope=b['scope_id'], status=b['status'], simulated='true')} {b['pct_used']}"
+            for b in budgets])
+    alert_counts = Counter(a["severity"] for a in service.alerts_view(open_only=True)["alerts"])
+    metric("wattline_alerts_open",
+           "Open alerts by severity. Alerts never take control action.",
+           "gauge",
+           [f"wattline_alerts_open{_labels(severity=severity, simulated='true')} {count}"
+            for severity, count in sorted(alert_counts.items())] or
+           [f"wattline_alerts_open{_labels(severity='none', simulated='true')} 0"])
 
     return "\n".join(lines) + "\n"

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Author: Victor Ibhafidon | Date: 23 December 2026 | Purpose: Dashboard control click-through driver for headless browser test. Connections: Loads web/index.html in an iframe and clicks its controls. -->
+<!-- Author: Victor Ibhafidon | Date: 24 December 2026 | Purpose: Dashboard control click-through driver for headless browser test. Connections: Loads web/index.html in an iframe and clicks its controls. -->
 <html lang="en-GB"><head><meta charset="utf-8"><title>clickthrough</title></head>
 <body>
 <iframe id="app" src="../web/index.html" width="1280" height="900"></iframe>
@@ -104,6 +104,30 @@ document.getElementById("app").addEventListener("load", () => {
       check("recommendation confidence visible", recText.includes("Confidence"));
       check("recommendation forecast interval visible", recText.includes("Forecast saving"));
       check("recommendation rollback guardrail visible", recText.includes("Rollback guardrail"));
+      // Budgets, alerts, evidence export and saved runs (Day 4).
+      doc.querySelector('[data-view="budgets"]').click();
+      check("budget rows render", doc.querySelectorAll("#budget-table tbody tr").length > 3);
+      check("budget status visible", doc.querySelector("#budget-table tbody").textContent.includes("within budget"));
+      check("alert visible", $("alert-list").textContent.includes("no control action"));
+      $("role").value = "viewer";
+      $("save-budget").click();
+      check("viewer budget save denied", $("budget-result").textContent.includes("Denied"));
+      $("export-evidence").click();
+      check("viewer evidence export denied", $("export-result").textContent.includes("Denied"));
+      const ack = doc.querySelector("[data-ack]");
+      check("alert acknowledge renders", Boolean(ack));
+      $("role").value = "operator";
+      if (ack) ack.click();
+      check("alert acknowledged", $("alert-list").textContent.includes("Acknowledged"));
+      $("role").value = "admin";
+      $("budget-limit").value = "1";
+      $("save-budget").click();
+      check("admin budget saved", $("budget-result").textContent.includes("Budget saved"));
+      check("evidence hash shown", $("evidence-note").textContent.includes("SHA-256"));
+      doc.querySelector('[data-view="benchmark"]').click();
+      check("saved benchmark runs render", doc.querySelectorAll("#saved-runs-table tbody tr").length >= 2);
+      doc.querySelector('[data-view="audit"]').click();
+      check("audit records budget and alert", doc.querySelector("#audit-table tbody").textContent.includes("budget_saved"));
       check("no visible author footer", !doc.body.textContent.includes("Licence: MIT"));
     } catch (error) {
       check(`exception ${error.message}`, false);

@@ -340,8 +340,9 @@ class Store:
             "SELECT run_id, kind, actor, created_at_s, params_json, simulated "
             "FROM benchmark_runs ORDER BY created_at_s DESC, run_id DESC "
             "LIMIT ?", (max(1, min(limit, 200)),)).fetchall()
-        return [dict(r) | {"params": json.loads(r["params_json"]),
-                           "simulated": bool(r["simulated"])}
+        return [{k: v for k, v in dict(r).items() if k != "params_json"}
+                | {"params": json.loads(r["params_json"]),
+                   "simulated": bool(r["simulated"])}
                 for r in rows]
 
     def benchmark_run(self, run_id: str) -> dict:
@@ -350,9 +351,11 @@ class Store:
             (run_id,)).fetchone()
         if row is None:
             raise TenantAccessDenied("benchmark run not found")
-        return dict(row) | {"params": json.loads(row["params_json"]),
-                            "result": json.loads(row["result_json"]),
-                            "simulated": bool(row["simulated"])}
+        return {k: v for k, v in dict(row).items()
+                if k not in ("params_json", "result_json")} | {
+            "params": json.loads(row["params_json"]),
+            "result": json.loads(row["result_json"]),
+            "simulated": bool(row["simulated"])}
 
     def prune_telemetry(self, older_than_s: float) -> int:
         """Retention: delete samples older than the cutoff, return count."""

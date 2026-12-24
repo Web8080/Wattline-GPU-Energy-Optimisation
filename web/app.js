@@ -1,5 +1,5 @@
 // Author: Victor Ibhafidon
-// Date: 23 December 2026
+// Date: 24 December 2026
 // Purpose: Wattline dashboard behaviour over simulated seed data, mirroring server policy rules.
 // Connections: Reads web/data.json from scripts/generate_seed.py; policy logic mirrors src/wattline/policy.py.
 "use strict";
@@ -10,10 +10,11 @@ const TITLES = {
   attribution: ["Attribution and cost", "Workload and tenant energy, tariff cost, estimated carbon"],
   recommendations: ["Recommendations", "Exception queue with estimated effects and methods"],
   policy: ["Policy and control", "Administrator envelopes, canary trials, guardrails and rollback"],
+  budgets: ["Budgets and alerts", "Energy ceilings per tenant, rack and cluster, alerts that never take control action"],
   benchmark: ["Benchmark", "Before and after energy, throughput and latency on the same workload"],
   audit: ["Audit", "Authorisation and outcome for every action"],
 };
-const state = { data: null, audit: [], caps: {}, priorCaps: {}, policy: null, recStatus: {} };
+const state = { data: null, audit: [], caps: {}, priorCaps: {}, policy: null, recStatus: {}, budgets: [], alerts: [], acked: {} };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -234,6 +235,130 @@ function rollback(kind) {
   renderPolicy(); renderFleet();
 }
 
+
+function budgetStatusTag(status) {
+  const cls = status === "breached" ? "unavailable" : status === "within_budget" ? "measured" : "estimated";
+  return `<span class="tag ${cls}">${esc(status.replaceAll("_", " "))}</span>`;
+}
+
+function renderBudgets() {
+  const budgets = state.budgets;
+  const open = state.alerts.filter((a) => !a.acknowledged && !state.acked[a.alert_id]);
+  $("alert-count").textContent = open.length;
+  $("budget-kpis").innerHTML = [
+    kpi("Budgets", budgets.length, "tenant, rack and cluster, simulated window"),
+    kpi("Warnings and breaches", budgets.filter((b) => b.status !== "within_budget").length, "alerts notify only, no control action"),
+    kpi("Open alerts", open.length, "acknowledge as operator or admin"),
+    kpi("Evidence pack", "SHA-256", "manifest hash, basis labels intact"),
+  ].join("");
+  $("budget-note").textContent = state.data.budgets.note + " Projection basis: estimated, linear extrapolation with the method on each row in the API.";
+  document.querySelector("#budget-table tbody").innerHTML = budgets.map((b) =>
+    `<tr><td>${esc(b.scope_type)} ${esc(b.scope_id)}</td><td>${esc(b.period)}</td>` +
+    `<td>${b.used_kwh} kWh</td><td>${b.limit_kwh} kWh</td>` +
+    `<td><div class="budget-bar"><span style="width:${Math.min(100, b.pct_used)}%"></span></div>${b.pct_used}%</td>` +
+    `<td>${b.headroom_kwh} kWh</td><td>${b.projected_kwh} kWh</td>` +
+    `<td>${budgetStatusTag(b.status)}</td><td>${esc(b.basis)}</td></tr>`).join("") ||
+    `<tr><td colspan="9">No budgets yet. Save one as admin.</td></tr>`;
+  $("alert-list").innerHTML = state.alerts.map((a) => {
+    const acked = a.acknowledged || state.acked[a.alert_id];
+    return `<div class="rec"><div class="rec-head"><h3>${esc(a.severity)}: ${esc(a.scope_type)} ${esc(a.scope_id)}</h3>` +
+      budgetStatusTag(a.status) + `</div><p>${esc(a.detail)}</p>` +
+      (acked ? `<p class="meta"><strong>Acknowledged</strong></p>` :
+        `<div class="button-row"><button data-ack="${esc(a.alert_id)}">Acknowledge</button></div>`) + `</div>`;
+  }).join("") || `<p class="card-note">No alerts. Every budget is inside its warning line.</p>`;
+  document.querySelectorAll("[data-ack]").forEach((b) => b.addEventListener("click", () => {
+    if ($("role").value === "viewer") { alert("Viewer role cannot acknowledge alerts. Switch role to operator or admin."); return; }
+    state.acked[b.dataset.ack] = true;
+    audit($("role").value, "alert_acknowledged", b.dataset.ack, "acknowledged in dashboard session", "recorded");
+    renderBudgets();
+  }));
+  const evidence = state.data.evidence;
+  if (evidence) {
+    $("evidence-note").textContent = `Evidence pack manifest SHA-256 ${evidence.manifest.sha256.slice(0, 16)}... ` +
+      `${evidence.manifest.data_label}`;
+  }
+  syncBudgetScopes();
+}
+
+function syncBudgetScopes() {
+  const type = $("budget-scope-type").value;
+  const scopes = [...new Set(state.budgets.filter((b) => b.scope_type === type).map((b) => b.scope_id))].sort();
+  const current = $("budget-scope-id").value;
+  $("budget-scope-id").innerHTML = scopes.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  if (scopes.includes(current)) $("budget-scope-id").value = current;
+}
+
+function saveBudget() {
+  const result = $("budget-result");
+  if ($("role").value !== "admin") {
+    result.className = "result denied";
+    result.textContent = "Denied: saving a budget requires the admin role.";
+    audit($("role").value, "budget_save_denied", $("budget-scope-id").value, "admin role required", "denied");
+    return;
+  }
+  const limit = Number($("budget-limit").value);
+  if (!(limit > 0)) {
+    result.className = "result denied";
+    result.textContent = "Denied: limit must be a positive number of kWh.";
+    return;
+  }
+  const type = $("budget-scope-type").value, scope = $("budget-scope-id").value;
+  const existing = state.budgets.find((b) => b.scope_type === type && b.scope_id === scope);
+  const used = existing ? existing.used_kwh : 0;
+  const pct = Math.round(used / limit * 10000) / 100;
+  const status = pct >= 100 ? "breached" : pct >= 80 ? "warning" : "within_budget";
+  const row = { budget_id: `budget-${type}-${scope}`, scope_type: type, scope_id: scope,
+    period: "hour", limit_kwh: limit, used_kwh: used, pct_used: pct,
+    headroom_kwh: Math.round((limit - used) * 10000) / 10000,
+    projected_kwh: used, status, basis: existing ? existing.basis : "attributed_share_of_measured" };
+  state.budgets = state.budgets.filter((b) => b.budget_id !== row.budget_id).concat(row);
+  result.className = "result ok";
+  result.textContent = `Budget saved: ${type} ${scope} limit ${limit} kWh per hour, ${pct}% used, status ${status}.`;
+  audit("admin", "budget_saved", row.budget_id, result.textContent, "applied");
+  renderBudgets();
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement("a");
+  link.href = url; link.download = name; link.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportEvidence(kind) {
+  const result = $("export-result");
+  if ($("role").value === "viewer") {
+    result.className = "result denied";
+    result.textContent = "Denied: evidence export requires the operator role.";
+    audit("viewer", "evidence_export_denied", kind, "operator role required", "denied");
+    return;
+  }
+  if (kind === "json") {
+    download("wattline-evidence-pack.json", JSON.stringify(state.data.evidence, null, 2), "application/json");
+  } else if (kind === "attribution") {
+    const rows = [["workload_id", "tenant_id", "kwh", "cost_gbp", "carbon_kg_estimated", "basis", "simulated"]];
+    state.data.attribution.workloads.forEach((w) => rows.push(
+      [w.workload_id, w.tenant_id, w.kwh, w.cost_gbp, w.carbon_kg, w.receipt ? w.receipt.basis : "attributed", "true"]));
+    download("wattline-attribution.csv", rows.map((r) => r.join(",")).join("\n"), "text/csv");
+  } else {
+    const rows = [["budget_id", "scope_type", "scope_id", "limit_kwh", "used_kwh", "pct_used", "status", "basis", "simulated"]];
+    state.budgets.forEach((b) => rows.push(
+      [b.budget_id, b.scope_type, b.scope_id, b.limit_kwh, b.used_kwh, b.pct_used, b.status, b.basis, "true"]));
+    download("wattline-budgets.csv", rows.map((r) => r.join(",")).join("\n"), "text/csv");
+  }
+  result.className = "result ok";
+  result.textContent = `Exported ${kind} evidence with basis labels and simulated marking intact.`;
+  audit($("role").value, "evidence_exported", kind, "basis labels intact", "recorded");
+}
+
+function renderSavedRuns() {
+  const runs = (state.data.benchmark_runs && state.data.benchmark_runs.runs) || [];
+  document.querySelector("#saved-runs-table tbody").innerHTML = runs.map((r) =>
+    `<tr><td>${esc(r.run_id)}</td><td>${esc(r.kind)}</td><td>${esc(r.actor)}</td>` +
+    `<td>${esc(JSON.stringify(r.params))}</td><td>${r.simulated ? "Yes, simulated" : "No"}</td></tr>`).join("") ||
+    `<tr><td colspan="5">No saved runs yet. Run a benchmark through the API.</td></tr>`;
+}
+
 function renderBenchmark() {
   const b = state.data.benchmark;
   $("benchmark-note").textContent = `${b.note} Basis: ${b.basis}. Three repetitions, alternating A/B order, warm-up excluded.`;
@@ -246,6 +371,7 @@ function renderBenchmark() {
     kpi("p95 latency change", `${b.p95_latency_change_pct}%`, "guardrail tolerance is 2 percent"),
   ].join("");
   renderReplay();
+  renderSavedRuns();
 }
 
 function renderReplay() {
@@ -336,7 +462,14 @@ async function init() {
   $("apply-cap").addEventListener("click", applyCap);
   $("simulate-breach").addEventListener("click", () => rollback("breach"));
   $("manual-rollback").addEventListener("click", () => rollback("manual"));
-  renderOverview(); renderFleet(); renderAttribution(); renderRecommendations(); renderPolicy(); renderBenchmark(); renderAudit();
+  state.budgets = state.data.budgets.budgets;
+  state.alerts = state.data.alerts.alerts;
+  $("budget-scope-type").addEventListener("change", syncBudgetScopes);
+  $("save-budget").addEventListener("click", saveBudget);
+  $("export-evidence").addEventListener("click", () => exportEvidence("json"));
+  $("export-attribution-csv").addEventListener("click", () => exportEvidence("attribution"));
+  $("export-budgets-csv").addEventListener("click", () => exportEvidence("budgets"));
+  renderOverview(); renderFleet(); renderAttribution(); renderRecommendations(); renderPolicy(); renderBudgets(); renderBenchmark(); renderAudit();
   audit("system", "session_started", "cluster-lon-1", "Observe mode, control disabled, simulated telemetry", "recorded");
 }
 
