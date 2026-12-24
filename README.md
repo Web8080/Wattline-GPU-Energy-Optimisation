@@ -3,7 +3,7 @@
 Live test URL: https://wattline.pages.dev/
 
 Hosted on Cloudflare Pages, project `wattline`, deployed by direct upload
-of the `web/` contents on 21 December 2026 and verified live. Simulated
+of the `web/` contents, most recently on 24 December 2026, and verified live. Simulated
 telemetry for evaluation. No real hardware is controlled.
 
 ![Wattline logo](web/assets/logo.svg)
@@ -126,6 +126,49 @@ Day 3 of the build week, 23 December 2026:
   shifting. Nothing applies itself, deny by default stands.
 - 56 automated tests including replay, receipt and optimiser checks and
   an extended dashboard click-through, CI, repository checks.
+
+Day 4 of the build week, 24 December 2026:
+
+- Energy budgets and alerts: administrator-set kWh ceilings per tenant,
+  rack and cluster over a named period, evaluated against attributed
+  tenant energy or measured rack and cluster counter deltas on simulated
+  counters. Status is within budget, warning, projected breach or
+  breached. The projection to period end is a linear extrapolation and is
+  labelled estimated with its method. Alerts are notification records
+  only, deduplicated while open, acknowledgeable by an operator, and
+  never apply a cap or change an envelope. Evaluation limits are
+  illustrative fixtures on simulated data, not a customer budget.
+- Evidence export: one pack with overview, attribution and receipts,
+  budgets, alerts, recommendations, policy, audit and saved benchmark
+  runs, basis labels intact, plus a manifest carrying a SHA-256 hash of
+  the canonical JSON of the contents so edits after export are
+  detectable. The hash does not certify the telemetry source, and the
+  simulated label says so. CSV exports for attribution, budgets and
+  audit carry basis and simulated columns. Export requires the operator
+  role in the API and the dashboard.
+- Saved benchmark runs: every A/B benchmark and circuit ceiling replay
+  run through the API is persisted with run id, kind, actor, parameters
+  and the full labelled result, and can be re-read by id. Evidence cites
+  a saved run instead of a re-run from memory.
+- API hardening: security headers on every response (nosniff, frame
+  denial, no referrer, no-store, request id), sliding-window rate
+  limiting with 429 and Retry-After, a 64 KB body limit, JSON
+  content-type enforcement, structured errors with stable codes, numeric
+  range and tenant identifier validation, unknown subjects returning 404
+  instead of a server error, query strings parsed properly, and 405 for
+  unsupported methods. Prometheus export adds budget percent used and
+  open alerts by severity.
+- Dashboard: Budgets and alerts view with percent-used bars, alert
+  acknowledgement, admin budget saving, evidence downloads, and a saved
+  benchmark runs table in the Benchmark view, all covered by the
+  click-through test at desktop and mobile widths.
+- 72 automated tests, CI, repository checks. The data model now covers
+  9 tables and 72 columns, regenerated from the schema.
+
+Finish gate, Monday 28 December 2026 morning: the remaining gate work is
+the final visual test, README and About verification, and the
+deliverables checklist against the programme. No new build work on
+Christmas Day, Friday 25 December 2026.
 
 Customer deployment design and roadmap items are labelled in
 [docs/architecture-security-api.md](docs/architecture-security-api.md).
@@ -331,7 +374,8 @@ a bounded cap to a canary GPU, watches guardrails, rolls back manually or
 lets a breach roll back automatically, checks the audit trail.
 
 FinOps analyst: reads energy by window with its basis, checks idle power,
-exports benchmark results with denominators, windows and trade-offs, and
+watches tenant, rack and cluster budgets and their alerts, exports the
+evidence pack with its manifest hash and saved benchmark runs, and
 never annualises a short pilot without the extrapolation labelled.
 
 Operator under pressure: sees a saturation warning and is told not to cap
@@ -400,8 +444,11 @@ Run the API: `PYTHONPATH=src python3 -m wattline.api` on port 8080.
 Roles via `X-Role` header in evaluation: viewer, operator, admin. Routes:
 `/api/health`, `/api/overview`, `/api/fleet`, `/api/recommendations`,
 `/api/attribution`, `/api/tenants/<tenant>/energy`, `/api/policy`,
-`/api/control/apply`, `/api/control/guardrails`, `/api/benchmark`,
-`/api/benchmark/replay`,
+`/api/control/apply`, `/api/control/guardrails`, `/api/budgets`,
+`/api/alerts`, `/api/alerts/<id>/ack`, `/api/evidence`,
+`/api/evidence/attribution.csv`, `/api/evidence/budgets.csv`,
+`/api/evidence/audit.csv`, `/api/benchmark`, `/api/benchmark/replay`,
+`/api/benchmark/runs`, `/api/benchmark/runs/<id>`,
 `/api/audit`, and Prometheus text at `/metrics`. Write routes require admin or operator as
 documented in [docs/architecture-security-api.md](docs/architecture-security-api.md).
 No secrets are required or stored. No language model key is used; the
@@ -416,7 +463,7 @@ Evaluation demo, implemented: Cloudflare Pages project `wattline` serves
 the static dashboard at https://wattline.pages.dev/ with simulated data.
 `wrangler.toml` at the repository root names the project and sets
 `pages_build_output_dir = "web"`. The current deployment was made by direct
-upload on 21 December 2026. The repository is not yet connected to
+upload, most recently on 24 December 2026. The repository is not yet connected to
 Cloudflare Pages, so pushing to GitHub does not update the live demo.
 Until that Git connection is authorised, redeploy after any dashboard
 change as follows:
@@ -450,6 +497,10 @@ Implemented: deny-by-default control, observe default, protected workloads,
 canary scope, step and cooldown limits, thermal ceiling, role checks on
 write endpoints, audit for applied and denied actions, simulated data only,
 no secrets in the repository, script-header and wording checks in CI.
+API hardening, implemented 24 December 2026: security headers, rate
+limiting, body size and content-type limits, structured errors, input
+range and identifier validation. Alerts and budgets cannot take control
+action by design. Evidence packs carry a tamper-evident manifest hash.
 
 Customer deployment design: SSO and RBAC, PostgreSQL row-level tenant
 isolation (SQLite tenant scoping is implemented), signed node
@@ -490,11 +541,16 @@ guardrails.
 
 ## Testing
 
-`python3 -m unittest discover -s tests -v` runs 24 tests covering energy
+`python3 -m unittest discover -s tests -v` runs 72 tests covering energy
 bases, attribution, simulator determinism and counter monotonicity, policy
 denials, protected workloads, canary and cooldown limits, guardrail and
-stale-telemetry rollback, DCGM parsing, Kubernetes join, benchmark labelling
-and service control denial. `python3 scripts/check_repo.py` enforces script
+stale-telemetry rollback, DCGM parsing, Kubernetes join, benchmark labelling,
+service control denial, persistence and tenant isolation, tariff and carbon
+reporting, Prometheus export, circuit ceiling replay, energy receipts,
+optimiser confidence, budgets and alert deduplication, evidence pack hash
+verification and tamper detection, saved benchmark runs, API hardening
+(headers, rate limit, body rules, validation), and a headless-browser
+dashboard click-through of every control. `python3 scripts/check_repo.py` enforces script
 headers and excluded wording. CI runs both plus seed regeneration.
 
 ## Limitations

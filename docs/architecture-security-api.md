@@ -2,7 +2,7 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 21 December 2026
+Date: 24 December 2026
 
 Labels: Implemented means in this repository and tested. Customer
 deployment design means specified for a customer environment, not running
@@ -67,7 +67,23 @@ Implemented in `src/wattline/api.py`. Roles viewer, operator, admin via
 | GET /api/audit | viewer | Audit events |
 | GET /api/attribution | viewer, X-Tenant scopes | Workload and tenant energy, tariff cost, estimated carbon, energy receipt per record with method and carbon provenance |
 | GET /api/tenants/<tenant>/energy | viewer, X-Tenant must match | Tenant counter-delta energy, isolation enforced |
-| GET /metrics | viewer | Prometheus exposition, simulated label on every series |
+| GET /api/budgets | viewer, X-Tenant scopes tenant rows | Energy budgets per tenant, rack and cluster, projection estimated |
+| POST /api/budgets | admin | Save a budget, audited |
+| GET /api/alerts | viewer, X-Tenant scopes | Budget alerts, open filter, alerts never take control action |
+| POST /api/alerts/<id>/ack | operator | Acknowledge an alert, audited |
+| GET /api/evidence | operator | Evidence pack with SHA-256 manifest, basis labels intact |
+| GET /api/evidence/<name>.csv | operator | Attribution, budgets or audit CSV with basis columns |
+| GET /api/benchmark/runs | viewer | Saved benchmark and replay runs with parameters |
+| GET /api/benchmark/runs/<id> | viewer | One saved run with its full labelled result |
+| GET /metrics | viewer | Prometheus exposition, simulated label on every series, budget and alert series included |
+
+API hardening, implemented 24 December 2026: security headers on every
+response, sliding-window rate limiting (429 with Retry-After), 64 KB body
+limit, JSON content-type enforcement, structured errors with stable
+codes, numeric range and tenant identifier validation, 404 for unknown
+subjects, 405 for unsupported methods. Customer deployment design moves
+rate limiting to the API gateway keyed on the authenticated identity and
+replaces header roles with SSO-issued tokens.
 
 ## Integrations
 
@@ -98,7 +114,8 @@ checks on write endpoints, audit events for applied and denied actions,
 simulated data only, no secrets in the repository.
 
 Implemented: SQLite persistence with tenant-scoped reads denying by
-default and no existence disclosure across tenants. Customer
+default and no existence disclosure across tenants, budgets, alerts and
+saved benchmark runs persisted in the same store (9 tables). Customer
 deployment design: SSO and RBAC, PostgreSQL tenant row-level isolation,
 signed node policies scoped to cluster, mutual TLS between agent and
 control plane, encryption in transit and at rest, secrets management, rate

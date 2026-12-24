@@ -1,71 +1,89 @@
 {
- "panels": [
-  {
-   "targets": [
+  "panels": [
     {
-     "expr": "sum by (Hostname) (DCGM_FI_DEV_POWER_USAGE)"
-    }
-   ],
-   "title": "GPU power by node (DCGM)",
-   "type": "timeseries"
-  },
-  {
-   "targets": [
+      "targets": [
+        {
+          "expr": "sum by (Hostname) (DCGM_FI_DEV_POWER_USAGE)"
+        }
+      ],
+      "title": "GPU power by node (DCGM)",
+      "type": "timeseries"
+    },
     {
-     "expr": "avg by (Hostname) (DCGM_FI_DEV_GPU_UTIL)"
-    }
-   ],
-   "title": "GPU utilisation (DCGM)",
-   "type": "timeseries"
-  },
-  {
-   "targets": [
+      "targets": [
+        {
+          "expr": "avg by (Hostname) (DCGM_FI_DEV_GPU_UTIL)"
+        }
+      ],
+      "title": "GPU utilisation (DCGM)",
+      "type": "timeseries"
+    },
     {
-     "expr": "sum(rate(wattline_control_actions_total[1h]))"
-    }
-   ],
-   "title": "Wattline control actions (audit export)",
-   "type": "stat"
-  },
-  {
-   "targets": [
+      "targets": [
+        {
+          "expr": "sum(rate(wattline_control_actions_total[1h]))"
+        }
+      ],
+      "title": "Wattline control actions (audit export)",
+      "type": "stat"
+    },
     {
-     "expr": "sum by (tenant) (wattline_tenant_energy_kwh)"
-    }
-   ],
-   "title": "Attributed tenant energy kWh (simulated label on series)",
-   "type": "stat"
-  },
-  {
-   "targets": [
+      "targets": [
+        {
+          "expr": "sum by (tenant) (wattline_tenant_energy_kwh)"
+        }
+      ],
+      "title": "Attributed tenant energy kWh (simulated label on series)",
+      "type": "stat"
+    },
     {
-     "expr": "sum by (kind) (wattline_recommendations)"
-    }
-   ],
-   "title": "Open recommendations by kind (estimated effects)",
-   "type": "stat"
-  },
-  {
-   "targets": [
+      "targets": [
+        {
+          "expr": "sum by (kind) (wattline_recommendations)"
+        }
+      ],
+      "title": "Open recommendations by kind (estimated effects)",
+      "type": "stat"
+    },
     {
-     "expr": "wattline_control_enabled"
-    }
-   ],
-   "title": "Bounded control enabled (deny by default)",
-   "type": "stat"
-  },
-  {
-   "targets": [
+      "targets": [
+        {
+          "expr": "wattline_control_enabled"
+        }
+      ],
+      "title": "Bounded control enabled (deny by default)",
+      "type": "stat"
+    },
     {
-     "expr": "sum(wattline_idle_gpus)"
+      "targets": [
+        {
+          "expr": "sum(wattline_idle_gpus)"
+        }
+      ],
+      "title": "Idle GPUs",
+      "type": "timeseries"
+    },
+    {
+      "targets": [
+        {
+          "expr": "max by (scope_type, scope, status) (wattline_budget_pct_used)"
+        }
+      ],
+      "title": "Energy budget percent used by scope (projection estimated)",
+      "type": "stat"
+    },
+    {
+      "targets": [
+        {
+          "expr": "sum by (severity) (wattline_alerts_open)"
+        }
+      ],
+      "title": "Open alerts by severity (alerts never take control action)",
+      "type": "stat"
     }
-   ],
-   "title": "Idle GPUs",
-   "type": "timeseries"
-  }
- ],
- "schemaVersion": 39,
- "title": "Wattline GPU energy",
- "uid": "wattline-energy",
- "version": 1
+  ],
+  "schemaVersion": 39,
+  "title": "Wattline GPU energy",
+  "uid": "wattline-energy",
+  "version": 1
 }
