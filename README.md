@@ -3,12 +3,10 @@
 Live test URL: https://wattline.pages.dev/
 
 Hosted on Cloudflare Pages, project `wattline`, deployed by direct upload
-of the `web/` contents. The Day 3 build is the version verified live on
-23 December 2026. The Day 4 dashboard in this repository is built and
-tested, and its direct-upload redeploy was blocked on 24 December 2026 by
-Cloudflare sign-in verification in the deployment browser; the upload zip
-is ready and the redeploy is the first item at the finish gate. Simulated
-telemetry for evaluation. No real hardware is controlled.
+of the `web/` contents. The Day 4 dashboard is the version verified live on
+24 December 2026, including the Budgets and alerts view with 10 budgets
+and tenant-a at 86.96 percent with a warning status. Simulated telemetry
+for evaluation. No real hardware is controlled.
 
 ![Wattline logo](web/assets/logo.svg)
 
@@ -467,8 +465,8 @@ Evaluation demo, implemented: Cloudflare Pages project `wattline` serves
 the static dashboard at https://wattline.pages.dev/ with simulated data.
 `wrangler.toml` at the repository root names the project and sets
 `pages_build_output_dir = "web"`. The current deployment was made by direct
-upload; the Day 4 redeploy is pending after a Cloudflare sign-in
-verification block on 24 December 2026. The repository is not yet connected to
+upload on 24 December 2026 and verified live with the Day 4 Budgets and
+alerts view. The repository is not yet connected to
 Cloudflare Pages, so pushing to GitHub does not update the live demo.
 Until that Git connection is authorised, redeploy after any dashboard
 change as follows:
