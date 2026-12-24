@@ -4,6 +4,22 @@
 // Note: the SQLite schema declares no FOREIGN KEY constraints. Ref lines are logical
 // relationships enforced in application code (tenant isolation in Store), not by the database.
 
+Table alerts {
+  alert_id text [pk, not null]
+  dedupe_key text [not null]
+  budget_id text [not null]
+  scope_type text [not null]
+  scope_id text [not null]
+  kind text [not null]
+  severity text [not null]
+  status text [not null]
+  detail text [not null]
+  basis text [not null]
+  raised_at_s real [not null]
+  acknowledged_by text
+  acknowledged_at_s real
+}
+
 Table audit_events {
   id integer [pk, increment, not null]
   timestamp_s real [not null]
@@ -13,6 +29,27 @@ Table audit_events {
   detail text [not null]
   outcome text [not null]
   metadata_json text [not null]
+}
+
+Table benchmark_runs {
+  run_id text [pk, not null]
+  kind text [not null]
+  actor text [not null]
+  created_at_s real [not null]
+  params_json text [not null]
+  result_json text [not null]
+  simulated integer [not null, default: 1]
+}
+
+Table energy_budgets {
+  budget_id text [pk, not null]
+  scope_type text [not null]
+  scope_id text [not null]
+  period text [not null]
+  limit_kwh real [not null]
+  warn_pct real [not null]
+  enabled integer [not null, default: 1]
+  saved_at_s real [not null]
 }
 
 Table gpus {
@@ -69,3 +106,4 @@ Table workloads {
 Ref: workload_gpus.workload_id > workloads.workload_id
 Ref: workload_gpus.gpu_id > gpus.gpu_id
 Ref: telemetry_samples.gpu_id > gpus.gpu_id
+Ref: alerts.budget_id > energy_budgets.budget_id

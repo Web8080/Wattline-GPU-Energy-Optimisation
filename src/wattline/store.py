@@ -1,6 +1,6 @@
 # Author: Victor Ibhafidon
-# Date: 22 December 2026
-# Purpose: Persistent store for fleet, telemetry, policy and audit with tenant isolation.
+# Date: 24 December 2026
+# Purpose: Persistent store for fleet, telemetry, policy, audit, budgets, alerts and benchmark runs with tenant isolation.
 # Connections: Persists models.py objects for api.py; reporting.py reads tenant energy from it.
 """Persistence and tenant isolation.
 
@@ -66,6 +66,32 @@ CREATE TABLE IF NOT EXISTS audit_events (
     detail TEXT NOT NULL, outcome TEXT NOT NULL, metadata_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_time ON audit_events (timestamp_s);
+CREATE TABLE IF NOT EXISTS energy_budgets (
+    budget_id TEXT PRIMARY KEY, scope_type TEXT NOT NULL,
+    scope_id TEXT NOT NULL, period TEXT NOT NULL,
+    limit_kwh REAL NOT NULL, warn_pct REAL NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1, saved_at_s REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_budgets_scope
+    ON energy_budgets (scope_type, scope_id);
+CREATE TABLE IF NOT EXISTS alerts (
+    alert_id TEXT PRIMARY KEY, dedupe_key TEXT NOT NULL,
+    budget_id TEXT NOT NULL, scope_type TEXT NOT NULL,
+    scope_id TEXT NOT NULL, kind TEXT NOT NULL,
+    severity TEXT NOT NULL, status TEXT NOT NULL,
+    detail TEXT NOT NULL, basis TEXT NOT NULL,
+    raised_at_s REAL NOT NULL, acknowledged_by TEXT,
+    acknowledged_at_s REAL
+);
+CREATE INDEX IF NOT EXISTS idx_alerts_dedupe ON alerts (dedupe_key);
+CREATE TABLE IF NOT EXISTS benchmark_runs (
+    run_id TEXT PRIMARY KEY, kind TEXT NOT NULL,
+    actor TEXT NOT NULL, created_at_s REAL NOT NULL,
+    params_json TEXT NOT NULL, result_json TEXT NOT NULL,
+    simulated INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_benchmark_runs_time
+    ON benchmark_runs (created_at_s);
 """
 
 
@@ -226,6 +252,107 @@ class Store:
             "FROM policy_envelopes WHERE envelope_id = ? ORDER BY version",
             (envelope_id,)).fetchall()
         return [dict(r) | {"enabled": bool(r["enabled"])} for r in rows]
+
+    # -- budgets, alerts and saved benchmark runs -----------------------
+    def save_budget(self, budget: dict, saved_at_s: float) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO energy_budgets VALUES (?,?,?,?,?,?,?,?)",
+                (budget["budget_id"], budget["scope_type"], budget["scope_id"],
+                 budget["period"], float(budget["limit_kwh"]),
+                 float(budget.get("warn_pct", 80.0)),
+                 int(budget.get("enabled", True)), saved_at_s))
+
+    def budgets(self, tenant_id: str | None = None) -> list[dict]:
+        """All budgets, or only one tenant's plus rack and cluster rows
+        when tenant-scoped. A tenant caller never sees another tenant's
+        budget rows."""
+        rows = self._db.execute(
+            "SELECT * FROM energy_budgets ORDER BY scope_type, scope_id").fetchall()
+        out = [dict(r) | {"enabled": bool(r["enabled"])} for r in rows]
+        if tenant_id is not None:
+            out = [b for b in out
+                   if b["scope_type"] != "tenant" or b["scope_id"] == tenant_id]
+        return out
+
+    def raise_alerts(self, alerts: list[dict], raised_at_s: float) -> int:
+        """Insert alerts, skipping any dedupe key already open (not yet
+        acknowledged), so re-evaluation does not duplicate open alerts."""
+        inserted = 0
+        with self._db:
+            for a in alerts:
+                open_row = self._db.execute(
+                    "SELECT alert_id FROM alerts WHERE dedupe_key = ? "
+                    "AND acknowledged_by IS NULL", (a["dedupe_key"],)).fetchone()
+                if open_row is not None:
+                    continue
+                self._db.execute(
+                    "INSERT OR REPLACE INTO alerts VALUES "
+                    "(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (a["alert_id"], a["dedupe_key"], a["budget_id"],
+                     a["scope_type"], a["scope_id"], a["kind"], a["severity"],
+                     a["status"], a["detail"], a["basis"], raised_at_s,
+                     None, None))
+                inserted += 1
+        return inserted
+
+    def alerts(self, tenant_id: str | None = None,
+               open_only: bool = False) -> list[dict]:
+        rows = self._db.execute(
+            "SELECT * FROM alerts ORDER BY raised_at_s, alert_id").fetchall()
+        out = [dict(r) | {"simulated": True,
+                          "acknowledged": r["acknowledged_by"] is not None}
+               for r in rows]
+        if tenant_id is not None:
+            out = [a for a in out
+                   if a["scope_type"] != "tenant" or a["scope_id"] == tenant_id]
+        if open_only:
+            out = [a for a in out if not a["acknowledged"]]
+        return out
+
+    def acknowledge_alert(self, alert_id: str, actor: str,
+                          at_s: float) -> dict:
+        row = self._db.execute(
+            "SELECT * FROM alerts WHERE alert_id = ?", (alert_id,)).fetchone()
+        if row is None:
+            raise TenantAccessDenied("alert not found")
+        with self._db:
+            self._db.execute(
+                "UPDATE alerts SET acknowledged_by = ?, "
+                "acknowledged_at_s = ? WHERE alert_id = ?",
+                (actor, at_s, alert_id))
+        updated = self._db.execute(
+            "SELECT * FROM alerts WHERE alert_id = ?", (alert_id,)).fetchone()
+        return dict(updated) | {"simulated": True, "acknowledged": True}
+
+    def save_benchmark_run(self, run_id: str, kind: str, actor: str,
+                           created_at_s: float, params: dict,
+                           result: dict) -> dict:
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO benchmark_runs VALUES (?,?,?,?,?,?,1)",
+                (run_id, kind, actor, created_at_s, json.dumps(params),
+                 json.dumps(result, default=str)))
+        return self.benchmark_run(run_id)
+
+    def benchmark_runs(self, limit: int = 50) -> list[dict]:
+        rows = self._db.execute(
+            "SELECT run_id, kind, actor, created_at_s, params_json, simulated "
+            "FROM benchmark_runs ORDER BY created_at_s DESC, run_id DESC "
+            "LIMIT ?", (max(1, min(limit, 200)),)).fetchall()
+        return [dict(r) | {"params": json.loads(r["params_json"]),
+                           "simulated": bool(r["simulated"])}
+                for r in rows]
+
+    def benchmark_run(self, run_id: str) -> dict:
+        row = self._db.execute(
+            "SELECT * FROM benchmark_runs WHERE run_id = ?",
+            (run_id,)).fetchone()
+        if row is None:
+            raise TenantAccessDenied("benchmark run not found")
+        return dict(row) | {"params": json.loads(row["params_json"]),
+                            "result": json.loads(row["result_json"]),
+                            "simulated": bool(row["simulated"])}
 
     def prune_telemetry(self, older_than_s: float) -> int:
         """Retention: delete samples older than the cutoff, return count."""

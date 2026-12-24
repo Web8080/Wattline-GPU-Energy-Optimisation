@@ -191,7 +191,7 @@ type and key. Dashed lines are logical relationships: the SQLite schema declares
 no FOREIGN KEY constraints, tenant isolation is enforced in application code.
 PostgreSQL in a customer deployment carries real foreign keys and row-level security.
 
-[Open the interactive data model](https://dbdiagram.io/embed#c=Ly8gQXV0aG9yOiBWaWN0b3IgSWJoYWZpZG9uCi8vIExpY2VuY2U6IE1JVAovLyBHZW5lcmF0ZWQgZnJvbSBzcmMvd2F0dGxpbmUvc3RvcmUucHkgU0NIRU1BIGJ5IHNjcmlwdHMvZ2VuZXJhdGVfZGF0YV9tb2RlbC5weS4gRG8gbm90IGhhbmQtZWRpdC4KLy8gTm90ZTogdGhlIFNRTGl0ZSBzY2hlbWEgZGVjbGFyZXMgbm8gRk9SRUlHTiBLRVkgY29uc3RyYWludHMuIFJlZiBsaW5lcyBhcmUgbG9naWNhbAovLyByZWxhdGlvbnNoaXBzIGVuZm9yY2VkIGluIGFwcGxpY2F0aW9uIGNvZGUgKHRlbmFudCBpc29sYXRpb24gaW4gU3RvcmUpLCBub3QgYnkgdGhlIGRhdGFiYXNlLgoKVGFibGUgYXVkaXRfZXZlbnRzIHsKICBpZCBpbnRlZ2VyIFtwaywgaW5jcmVtZW50LCBub3QgbnVsbF0KICB0aW1lc3RhbXBfcyByZWFsIFtub3QgbnVsbF0KICBhY3RvciB0ZXh0IFtub3QgbnVsbF0KICBhY3Rpb24gdGV4dCBbbm90IG51bGxdCiAgc3ViamVjdCB0ZXh0IFtub3QgbnVsbF0KICBkZXRhaWwgdGV4dCBbbm90IG51bGxdCiAgb3V0Y29tZSB0ZXh0IFtub3QgbnVsbF0KICBtZXRhZGF0YV9qc29uIHRleHQgW25vdCBudWxsXQp9CgpUYWJsZSBncHVzIHsKICBncHVfaWQgdGV4dCBbcGssIG5vdCBudWxsXQogIG5vZGVfaWQgdGV4dCBbbm90IG51bGxdCiAgcmFja19pZCB0ZXh0IFtub3QgbnVsbF0KICBjbHVzdGVyX2lkIHRleHQgW25vdCBudWxsXQogIG1vZGVsIHRleHQgW25vdCBudWxsXQogIHBvd2VyX21pbl93IHJlYWwgW25vdCBudWxsXQogIHBvd2VyX21heF93IHJlYWwgW25vdCBudWxsXQogIHBvd2VyX2RlZmF1bHRfdyByZWFsIFtub3QgbnVsbF0KICBpZGxlX3cgcmVhbCBbbm90IG51bGxdCn0KClRhYmxlIHBvbGljeV9lbnZlbG9wZXMgewogIGVudmVsb3BlX2lkIHRleHQgW3BrLCBub3QgbnVsbF0KICB2ZXJzaW9uIGludGVnZXIgW3BrLCBub3QgbnVsbF0KICBzY29wZSB0ZXh0IFtub3QgbnVsbF0KICBtb2RlIHRleHQgW25vdCBudWxsXQogIGVuYWJsZWQgaW50ZWdlciBbbm90IG51bGxdCiAgcGF5bG9hZF9qc29uIHRleHQgW25vdCBudWxsXQogIHNhdmVkX2F0X3MgcmVhbCBbbm90IG51bGxdCn0KClRhYmxlIHRlbGVtZXRyeV9zYW1wbGVzIHsKICBncHVfaWQgdGV4dCBbbm90IG51bGxdCiAgdGVuYW50X2lkIHRleHQgW25vdCBudWxsXQogIHRpbWVzdGFtcF9zIHJlYWwgW25vdCBudWxsXQogIHBvd2VyX3cgcmVhbCBbbm90IG51bGxdCiAgZW5lcmd5X2NvdW50ZXJfbWogcmVhbCBbbm90IG51bGxdCiAgdXRpbGlzYXRpb25fcGN0IHJlYWwgW25vdCBudWxsXQogIG1lbW9yeV91c2VkX3BjdCByZWFsIFtub3QgbnVsbF0KICB0ZW1wZXJhdHVyZV9jIHJlYWwgW25vdCBudWxsXQogIHBvd2VyX2NhcF93IHJlYWwgW25vdCBudWxsXQogIGJhc2lzIHRleHQgW25vdCBudWxsXQogIHNvdXJjZSB0ZXh0IFtub3QgbnVsbF0KfQoKVGFibGUgd29ya2xvYWRfZ3B1cyB7CiAgd29ya2xvYWRfaWQgdGV4dCBbcGssIG5vdCBudWxsXQogIGdwdV9pZCB0ZXh0IFtwaywgbm90IG51bGxdCiAgdGVuYW50X2lkIHRleHQgW25vdCBudWxsXQp9CgpUYWJsZSB3b3JrbG9hZHMgewogIHdvcmtsb2FkX2lkIHRleHQgW3BrLCBub3QgbnVsbF0KICB0ZW5hbnRfaWQgdGV4dCBbbm90IG51bGxdCiAgbmFtZXNwYWNlIHRleHQgW25vdCBudWxsXQogIHdvcmtsb2FkX2NsYXNzIHRleHQgW25vdCBudWxsXQogIHByb3RlY3RlZCBpbnRlZ2VyIFtub3QgbnVsbCwgZGVmYXVsdDogMF0KICBzbG9fcDk1X2xhdGVuY3lfbXMgcmVhbAp9CgpSZWY6IHdvcmtsb2FkX2dwdXMud29ya2xvYWRfaWQgPiB3b3JrbG9hZHMud29ya2xvYWRfaWQKUmVmOiB3b3JrbG9hZF9ncHVzLmdwdV9pZCA%2BIGdwdXMuZ3B1X2lkClJlZjogdGVsZW1ldHJ5X3NhbXBsZXMuZ3B1X2lkID4gZ3B1cy5ncHVfaWQK) to drag tables and zoom. The diagram is
+[Open the interactive data model](https://dbdiagram.io/embed#c=Ly8gQXV0aG9yOiBWaWN0b3IgSWJoYWZpZG9uCi8vIExpY2VuY2U6IE1JVAovLyBHZW5lcmF0ZWQgZnJvbSBzcmMvd2F0dGxpbmUvc3RvcmUucHkgU0NIRU1BIGJ5IHNjcmlwdHMvZ2VuZXJhdGVfZGF0YV9tb2RlbC5weS4gRG8gbm90IGhhbmQtZWRpdC4KLy8gTm90ZTogdGhlIFNRTGl0ZSBzY2hlbWEgZGVjbGFyZXMgbm8gRk9SRUlHTiBLRVkgY29uc3RyYWludHMuIFJlZiBsaW5lcyBhcmUgbG9naWNhbAovLyByZWxhdGlvbnNoaXBzIGVuZm9yY2VkIGluIGFwcGxpY2F0aW9uIGNvZGUgKHRlbmFudCBpc29sYXRpb24gaW4gU3RvcmUpLCBub3QgYnkgdGhlIGRhdGFiYXNlLgoKVGFibGUgYWxlcnRzIHsKICBhbGVydF9pZCB0ZXh0IFtwaywgbm90IG51bGxdCiAgZGVkdXBlX2tleSB0ZXh0IFtub3QgbnVsbF0KICBidWRnZXRfaWQgdGV4dCBbbm90IG51bGxdCiAgc2NvcGVfdHlwZSB0ZXh0IFtub3QgbnVsbF0KICBzY29wZV9pZCB0ZXh0IFtub3QgbnVsbF0KICBraW5kIHRleHQgW25vdCBudWxsXQogIHNldmVyaXR5IHRleHQgW25vdCBudWxsXQogIHN0YXR1cyB0ZXh0IFtub3QgbnVsbF0KICBkZXRhaWwgdGV4dCBbbm90IG51bGxdCiAgYmFzaXMgdGV4dCBbbm90IG51bGxdCiAgcmFpc2VkX2F0X3MgcmVhbCBbbm90IG51bGxdCiAgYWNrbm93bGVkZ2VkX2J5IHRleHQKICBhY2tub3dsZWRnZWRfYXRfcyByZWFsCn0KClRhYmxlIGF1ZGl0X2V2ZW50cyB7CiAgaWQgaW50ZWdlciBbcGssIGluY3JlbWVudCwgbm90IG51bGxdCiAgdGltZXN0YW1wX3MgcmVhbCBbbm90IG51bGxdCiAgYWN0b3IgdGV4dCBbbm90IG51bGxdCiAgYWN0aW9uIHRleHQgW25vdCBudWxsXQogIHN1YmplY3QgdGV4dCBbbm90IG51bGxdCiAgZGV0YWlsIHRleHQgW25vdCBudWxsXQogIG91dGNvbWUgdGV4dCBbbm90IG51bGxdCiAgbWV0YWRhdGFfanNvbiB0ZXh0IFtub3QgbnVsbF0KfQoKVGFibGUgYmVuY2htYXJrX3J1bnMgewogIHJ1bl9pZCB0ZXh0IFtwaywgbm90IG51bGxdCiAga2luZCB0ZXh0IFtub3QgbnVsbF0KICBhY3RvciB0ZXh0IFtub3QgbnVsbF0KICBjcmVhdGVkX2F0X3MgcmVhbCBbbm90IG51bGxdCiAgcGFyYW1zX2pzb24gdGV4dCBbbm90IG51bGxdCiAgcmVzdWx0X2pzb24gdGV4dCBbbm90IG51bGxdCiAgc2ltdWxhdGVkIGludGVnZXIgW25vdCBudWxsLCBkZWZhdWx0OiAxXQp9CgpUYWJsZSBlbmVyZ3lfYnVkZ2V0cyB7CiAgYnVkZ2V0X2lkIHRleHQgW3BrLCBub3QgbnVsbF0KICBzY29wZV90eXBlIHRleHQgW25vdCBudWxsXQogIHNjb3BlX2lkIHRleHQgW25vdCBudWxsXQogIHBlcmlvZCB0ZXh0IFtub3QgbnVsbF0KICBsaW1pdF9rd2ggcmVhbCBbbm90IG51bGxdCiAgd2Fybl9wY3QgcmVhbCBbbm90IG51bGxdCiAgZW5hYmxlZCBpbnRlZ2VyIFtub3QgbnVsbCwgZGVmYXVsdDogMV0KICBzYXZlZF9hdF9zIHJlYWwgW25vdCBudWxsXQp9CgpUYWJsZSBncHVzIHsKICBncHVfaWQgdGV4dCBbcGssIG5vdCBudWxsXQogIG5vZGVfaWQgdGV4dCBbbm90IG51bGxdCiAgcmFja19pZCB0ZXh0IFtub3QgbnVsbF0KICBjbHVzdGVyX2lkIHRleHQgW25vdCBudWxsXQogIG1vZGVsIHRleHQgW25vdCBudWxsXQogIHBvd2VyX21pbl93IHJlYWwgW25vdCBudWxsXQogIHBvd2VyX21heF93IHJlYWwgW25vdCBudWxsXQogIHBvd2VyX2RlZmF1bHRfdyByZWFsIFtub3QgbnVsbF0KICBpZGxlX3cgcmVhbCBbbm90IG51bGxdCn0KClRhYmxlIHBvbGljeV9lbnZlbG9wZXMgewogIGVudmVsb3BlX2lkIHRleHQgW3BrLCBub3QgbnVsbF0KICB2ZXJzaW9uIGludGVnZXIgW3BrLCBub3QgbnVsbF0KICBzY29wZSB0ZXh0IFtub3QgbnVsbF0KICBtb2RlIHRleHQgW25vdCBudWxsXQogIGVuYWJsZWQgaW50ZWdlciBbbm90IG51bGxdCiAgcGF5bG9hZF9qc29uIHRleHQgW25vdCBudWxsXQogIHNhdmVkX2F0X3MgcmVhbCBbbm90IG51bGxdCn0KClRhYmxlIHRlbGVtZXRyeV9zYW1wbGVzIHsKICBncHVfaWQgdGV4dCBbbm90IG51bGxdCiAgdGVuYW50X2lkIHRleHQgW25vdCBudWxsXQogIHRpbWVzdGFtcF9zIHJlYWwgW25vdCBudWxsXQogIHBvd2VyX3cgcmVhbCBbbm90IG51bGxdCiAgZW5lcmd5X2NvdW50ZXJfbWogcmVhbCBbbm90IG51bGxdCiAgdXRpbGlzYXRpb25fcGN0IHJlYWwgW25vdCBudWxsXQogIG1lbW9yeV91c2VkX3BjdCByZWFsIFtub3QgbnVsbF0KICB0ZW1wZXJhdHVyZV9jIHJlYWwgW25vdCBudWxsXQogIHBvd2VyX2NhcF93IHJlYWwgW25vdCBudWxsXQogIGJhc2lzIHRleHQgW25vdCBudWxsXQogIHNvdXJjZSB0ZXh0IFtub3QgbnVsbF0KfQoKVGFibGUgd29ya2xvYWRfZ3B1cyB7CiAgd29ya2xvYWRfaWQgdGV4dCBbcGssIG5vdCBudWxsXQogIGdwdV9pZCB0ZXh0IFtwaywgbm90IG51bGxdCiAgdGVuYW50X2lkIHRleHQgW25vdCBudWxsXQp9CgpUYWJsZSB3b3JrbG9hZHMgewogIHdvcmtsb2FkX2lkIHRleHQgW3BrLCBub3QgbnVsbF0KICB0ZW5hbnRfaWQgdGV4dCBbbm90IG51bGxdCiAgbmFtZXNwYWNlIHRleHQgW25vdCBudWxsXQogIHdvcmtsb2FkX2NsYXNzIHRleHQgW25vdCBudWxsXQogIHByb3RlY3RlZCBpbnRlZ2VyIFtub3QgbnVsbCwgZGVmYXVsdDogMF0KICBzbG9fcDk1X2xhdGVuY3lfbXMgcmVhbAp9CgpSZWY6IHdvcmtsb2FkX2dwdXMud29ya2xvYWRfaWQgPiB3b3JrbG9hZHMud29ya2xvYWRfaWQKUmVmOiB3b3JrbG9hZF9ncHVzLmdwdV9pZCA%2BIGdwdXMuZ3B1X2lkClJlZjogdGVsZW1ldHJ5X3NhbXBsZXMuZ3B1X2lkID4gZ3B1cy5ncHVfaWQKUmVmOiBhbGVydHMuYnVkZ2V0X2lkID4gZW5lcmd5X2J1ZGdldHMuYnVkZ2V0X2lkCg%3D%3D) to drag tables and zoom. The diagram is
 encoded in the link itself, no account, nothing stored on a server. Source:
 `docs/data-model.dbml`, regenerated from the schema, never hand-edited.
 Regenerate with `python3 scripts/generate_data_model.py`; repository checks
@@ -202,6 +202,22 @@ erDiagram
     workloads ||..o{ workload_gpus : "assigned (logical, no FK constraint)"
     gpus ||..o{ workload_gpus : "assigned (logical, no FK constraint)"
     gpus ||..o{ telemetry_samples : "sampled (logical, no FK constraint)"
+    energy_budgets ||..o{ alerts : "raises (logical, no FK constraint)"
+    alerts {
+        text alert_id PK "not null"
+        text dedupe_key "not null"
+        text budget_id FK "not null"
+        text scope_type "not null"
+        text scope_id "not null"
+        text kind "not null"
+        text severity "not null"
+        text status "not null"
+        text detail "not null"
+        text basis "not null"
+        real raised_at_s "not null"
+        text acknowledged_by "nullable"
+        real acknowledged_at_s "nullable"
+    }
     audit_events {
         integer id PK "not null"
         real timestamp_s "not null"
@@ -211,6 +227,25 @@ erDiagram
         text detail "not null"
         text outcome "not null"
         text metadata_json "not null"
+    }
+    benchmark_runs {
+        text run_id PK "not null"
+        text kind "not null"
+        text actor "not null"
+        real created_at_s "not null"
+        text params_json "not null"
+        text result_json "not null"
+        integer simulated "not null, default 1"
+    }
+    energy_budgets {
+        text budget_id PK "not null"
+        text scope_type "not null"
+        text scope_id "not null"
+        text period "not null"
+        real limit_kwh "not null"
+        real warn_pct "not null"
+        integer enabled "not null, default 1"
+        real saved_at_s "not null"
     }
     gpus {
         text gpu_id PK "not null"
