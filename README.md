@@ -12,6 +12,33 @@ for evaluation. No real hardware is controlled.
 
 ![Wattline dashboard, simulated fleet overview](web/assets/dashboard.png)
 
+## Table of contents
+
+Governing standard and audit:
+
+- [Comprehensive PRD standard](docs/prd-standard.md)
+- [PRD audit](docs/00-prd-audit.md)
+
+The 17 independent documents:
+
+1. [Product definition](docs/01-product-definition.md)
+2. [Business case](docs/02-business-case.md)
+3. [Scope](docs/03-scope.md)
+4. [Users and workflows](docs/04-users-and-workflows.md)
+5. [Functional requirements](docs/05-functional-requirements.md)
+6. [UX and UI](docs/06-ux-and-ui.md)
+7. [Data model](docs/07-data-model.md)
+8. [System design](docs/08-system-design.md)
+9. [Integrations](docs/09-integrations.md)
+10. [AI and ML strategy](docs/10-ai-and-ml-strategy.md)
+11. [Security, privacy and compliance](docs/11-security-privacy-compliance.md)
+12. [Non-functional requirements](docs/12-non-functional-requirements.md)
+13. [Analytics and measurement](docs/13-analytics-and-measurement.md)
+14. [Delivery plan](docs/14-delivery-plan.md)
+15. [Testing and acceptance](docs/15-testing-and-acceptance.md)
+16. [Launch and operations](docs/16-launch-and-operations.md)
+17. [Appendices](docs/17-appendices.md)
+
 Author: Victor Ibhafidon
 Licence: MIT
 
@@ -40,7 +67,7 @@ control action.
 The reference company studied for this product is Neuralwatt
 (https://neuralwatt.com). Wattline adopts its measurement transparency
 discipline, not its claims. Vendor-reported reference results are summarised
-and labelled in [docs/competitive-analysis.md](docs/competitive-analysis.md).
+and labelled in [docs/17-appendices.md](docs/17-appendices.md).
 
 ## What is implemented today
 
@@ -169,11 +196,114 @@ Day 4 of the build week, 24 December 2026:
 
 Finish gate, Monday 28 December 2026 morning: the remaining gate work is
 the final visual test, README and About verification, and the
-deliverables checklist against the programme. No new build work on
-Christmas Day, Friday 25 December 2026.
+deliverables checklist against the programme. On 25 December 2026 the
+comprehensive PRD audit and fill was directed and completed: 17 independent
+documents, table of contents after the dashboard picture, HLD and LLD
+diagrams, repository check enforcement. See docs/00-prd-audit.md.
 
 Customer deployment design and roadmap items are labelled in
-[docs/architecture-security-api.md](docs/architecture-security-api.md).
+[docs/08-system-design.md](docs/08-system-design.md).
+
+## System design
+
+High-Level Design, services, components, database selection, communication,
+scalability and first bottleneck. Implemented in this release unless a node
+is labelled Customer deployment design.
+
+```mermaid
+flowchart TB
+    Operator[Operator / Admin / FinOps] --> Dashboard[Static dashboard - web/ - Implemented]
+    Dashboard -->|JSON over HTTP, evaluation| API[HTTP JSON API - api.py - Implemented]
+    API --> Service[WattlineService - application service]
+    Service --> Policy[Policy validation - policy.py]
+    Service --> Controller[Bounded controller - controller.py]
+    Service --> Optimiser[Recommendations - recommendations.py]
+    Service --> Benchmark[Benchmark and replay - benchmark.py]
+    Service --> Budgets[Budgets, alerts, evidence - budgets.py, evidence.py]
+    Service --> Energy[Energy accounting and receipts - energy.py, reporting.py]
+    Simulator[TelemetrySimulator - simulated telemetry] --> Service
+    Adapters[DCGM parser and Kubernetes join - adapters.py] --> Service
+    Controller --> Actuator[Actuator protocol]
+    Actuator --> SimActuator[SimulatedNVMLActuator - Implemented]
+    Service --> Store[(SQLite Store - tenant-scoped - Implemented)]
+    Service --> Metrics[Prometheus export - metrics.py - /metrics]
+    Metrics --> Prometheus[Prometheus scrape - Customer deployment design]
+    Store -.->|Customer deployment design| Postgres[(PostgreSQL with row-level security)]
+    Actuator -.->|Customer deployment design| NodeAgent[Node agent with real NVML writes]
+    Bottleneck[First bottleneck: single-process API and SQLite write throughput]
+    Service -.-> Bottleneck
+```
+
+Low-Level Design, main classes, key methods, patterns actually used
+(protocol and adapter for the actuator, deny-by-default policy gate,
+repository-style Store, deterministic simulator) and relationships.
+
+```mermaid
+classDiagram
+    class WattlineService {
+        +overview()
+        +attribution_view(tenant)
+        +set_policy(payload, actor)
+        +apply_cap(payload, actor)
+        +guardrail_check(payload)
+        +run_benchmark_saved(payload, actor)
+        +evidence_view(tenant)
+    }
+    class Store {
+        +save_samples(samples)
+        +tenant_energy_kwh(tenant_id)
+        +save_policy(envelope, saved_at_s)
+        +raise_alerts(alerts, raised_at_s)
+        +save_benchmark_run(run_id, kind, actor, params, result)
+        +prune_telemetry(older_than_s)
+    }
+    class Controller {
+        +propose_cap(gpu, utilisation_pct, envelope)
+        +apply_cap(gpu, cap_w, envelope, actor)
+        +check_guardrails(gpu, reading, envelope)
+        +manual_rollback(gpu, now_s, actor)
+    }
+    class Actuator {
+        <<protocol>>
+        +set_cap(gpu_id, cap_w)
+        +get_cap(gpu_id)
+    }
+    class SimulatedNVMLActuator {
+        +set_cap(gpu_id, cap_w)
+        +get_cap(gpu_id)
+    }
+    class TelemetrySimulator {
+        +step(dt_s)
+        +run(steps, dt_s)
+        +set_cap(gpu_id, cap_w)
+    }
+    class PolicyEnvelope
+    class GPUDevice
+    class Workload
+    class TelemetrySample
+    class AuditEvent
+    class Recommendation
+    class EnergyBudget
+    class RateLimiter {
+        +allow(key, now)
+    }
+    WattlineService --> Store
+    WattlineService --> Controller
+    WattlineService --> TelemetrySimulator
+    Controller --> Actuator
+    SimulatedNVMLActuator ..|> Actuator
+    Controller --> PolicyEnvelope
+    Controller --> AuditEvent
+    TelemetrySimulator --> TelemetrySample
+    Store --> PolicyEnvelope
+    Store --> EnergyBudget
+    WattlineService --> Recommendation
+    WattlineService --> GPUDevice
+    WattlineService --> Workload
+```
+
+Full detail, capacity, consistency, failure recovery and deployment
+topology: [docs/08-system-design.md](docs/08-system-design.md).
 
 ## Architecture (drill-down)
 
@@ -431,7 +561,7 @@ value, not bill reduction, and is never double counted.
 Pricing options: per GPU per month for pilots, cluster platform fee plus
 per GPU for enterprise, share of verified savings only after a measured
 pilot, capacity recovery fee against reclaimed kilowatts. Full plan in
-[docs/commercial-launch-plan.md](docs/commercial-launch-plan.md).
+[docs/02-business-case.md](docs/02-business-case.md).
 
 Pilot: one cluster, observe first, canary subset for control, baseline
 locked before changes. Success criteria and kill criteria are in the
@@ -452,7 +582,7 @@ Roles via `X-Role` header in evaluation: viewer, operator, admin. Routes:
 `/api/evidence/audit.csv`, `/api/benchmark`, `/api/benchmark/replay`,
 `/api/benchmark/runs`, `/api/benchmark/runs/<id>`,
 `/api/audit`, and Prometheus text at `/metrics`. Write routes require admin or operator as
-documented in [docs/architecture-security-api.md](docs/architecture-security-api.md).
+documented in [docs/08-system-design.md](docs/08-system-design.md).
 No secrets are required or stored. No language model key is used; the
 optimisation logic is deterministic by design.
 
@@ -554,7 +684,9 @@ optimiser confidence, budgets and alert deduplication, evidence pack hash
 verification and tamper detection, saved benchmark runs, API hardening
 (headers, rate limit, body rules, validation), and a headless-browser
 dashboard click-through of every control. `python3 scripts/check_repo.py` enforces script
-headers and excluded wording. CI runs both plus seed regeneration.
+headers, excluded wording, data model drift, the 17 PRD documents, the
+table of contents after the dashboard picture with resolving links, and
+the HLD and LLD diagrams. CI runs both plus seed regeneration.
 
 ## Limitations
 
@@ -567,11 +699,26 @@ deployment design or roadmap, labelled as such.
 
 ## Documents
 
-- [Product requirements](docs/product-requirements.md)
-- [Competitive analysis](docs/competitive-analysis.md)
-- [Architecture, security, API and integrations](docs/architecture-security-api.md)
+- [Comprehensive PRD standard](docs/prd-standard.md)
+- [PRD audit](docs/00-prd-audit.md)
+- [Product definition](docs/01-product-definition.md)
+- [Business case](docs/02-business-case.md)
+- [Scope](docs/03-scope.md)
+- [Users and workflows](docs/04-users-and-workflows.md)
+- [Functional requirements](docs/05-functional-requirements.md)
+- [UX and UI](docs/06-ux-and-ui.md)
+- [Data model](docs/07-data-model.md)
+- [System design](docs/08-system-design.md)
+- [Integrations](docs/09-integrations.md)
+- [AI and ML strategy](docs/10-ai-and-ml-strategy.md)
+- [Security, privacy and compliance](docs/11-security-privacy-compliance.md)
+- [Non-functional requirements](docs/12-non-functional-requirements.md)
+- [Analytics and measurement](docs/13-analytics-and-measurement.md)
+- [Delivery plan](docs/14-delivery-plan.md)
+- [Testing and acceptance](docs/15-testing-and-acceptance.md)
+- [Launch and operations](docs/16-launch-and-operations.md)
+- [Appendices](docs/17-appendices.md)
 - [Data model DBML, generated from schema](docs/data-model.dbml)
-- [Commercial launch plan](docs/commercial-launch-plan.md)
 
 ## Licence
 

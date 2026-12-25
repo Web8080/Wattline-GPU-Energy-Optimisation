@@ -1,8 +1,9 @@
 # Author: Victor Ibhafidon
 # Date: 21 December 2026
-# Purpose: Repository checks for script headers, excluded wording and data model drift before every push.
-# Connections: Run by CI (.github/workflows/ci.yml) and manually before commits; calls scripts/generate_data_model.py --check.
-"""Fail if a script lacks its header, excluded wording appears, or the data model drifts."""
+# Purpose: Repository checks for script headers, excluded wording, data model drift and the comprehensive PRD standard before every push.
+# Connections: Run by CI (.github/workflows/ci.yml) and manually before commits; calls scripts/generate_data_model.py --check and verifies README table of contents against docs/.
+"""Fail if headers, wording, data model, PRD documents, table of contents or system design diagrams drift."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +13,27 @@ EXCLUDED = ["bastion", "interview", "portfolio", "co-authored", "collaborat"]
 HEADER_FIELDS = ["Author: Victor Ibhafidon", "Date:", "Purpose:", "Connections:"]
 SCRIPT_SUFFIXES = {".py", ".js", ".sh"}
 TEXT_SUFFIXES = {".py", ".js", ".md", ".html", ".css", ".yml", ".yaml", ".json", ".toml", ".svg", ".dbml"}
+PRD_DOCS = [
+    "docs/prd-standard.md",
+    "docs/00-prd-audit.md",
+    "docs/01-product-definition.md",
+    "docs/02-business-case.md",
+    "docs/03-scope.md",
+    "docs/04-users-and-workflows.md",
+    "docs/05-functional-requirements.md",
+    "docs/06-ux-and-ui.md",
+    "docs/07-data-model.md",
+    "docs/08-system-design.md",
+    "docs/09-integrations.md",
+    "docs/10-ai-and-ml-strategy.md",
+    "docs/11-security-privacy-compliance.md",
+    "docs/12-non-functional-requirements.md",
+    "docs/13-analytics-and-measurement.md",
+    "docs/14-delivery-plan.md",
+    "docs/15-testing-and-acceptance.md",
+    "docs/16-launch-and-operations.md",
+    "docs/17-appendices.md",
+]
 
 
 def main() -> int:
@@ -39,11 +61,58 @@ def main() -> int:
     )
     if drift.returncode != 0:
         problems.append(drift.stdout.strip() or drift.stderr.strip())
+    problems.extend(check_prd_standard())
     if problems:
         print("\n".join(problems))
         return 1
-    print("repo checks passed: headers present, no excluded wording, no em dashes, data model in sync")
+    print("repo checks passed: headers present, no excluded wording, no em dashes, "
+          "data model in sync, PRD documents and table of contents complete, "
+          "HLD and LLD diagrams present")
     return 0
+
+
+def check_prd_standard() -> list[str]:
+    """Enforce the comprehensive PRD standard from docs/prd-standard.md."""
+    problems: list[str] = []
+    for doc in PRD_DOCS:
+        if not (ROOT / doc).is_file():
+            problems.append(f"PRD document missing: {doc}")
+    readme_path = ROOT / "README.md"
+    if not readme_path.is_file():
+        return problems + ["README.md missing"]
+    readme = readme_path.read_text(encoding="utf-8")
+    lines = readme.splitlines()
+    picture = next((i for i, line in enumerate(lines)
+                    if "dashboard.png" in line and line.strip().startswith("![")), None)
+    if picture is None:
+        problems.append("README: dashboard picture not found")
+        toc_start = None
+    else:
+        following = [line.strip() for line in lines[picture + 1:] if line.strip()]
+        if not following or following[0] != "## Table of contents":
+            problems.append("README: table of contents must immediately follow the dashboard picture")
+        toc_start = next((i for i, line in enumerate(lines)
+                          if line.strip() == "## Table of contents"), None)
+    if toc_start is not None:
+        toc_lines = []
+        for line in lines[toc_start + 1:]:
+            if line.startswith("## "):
+                break
+            toc_lines.append(line)
+        toc = "\n".join(toc_lines)
+        for doc in PRD_DOCS:
+            if f"]({doc})" not in toc:
+                problems.append(f"README table of contents does not link {doc}")
+        for target in re.findall(r"\]\((docs/[^)#]+)\)", toc):
+            if not (ROOT / target).is_file():
+                problems.append(f"README table of contents link broken: {target}")
+    if "## System design" not in readme:
+        problems.append("README: System design section missing")
+    if "flowchart" not in readme:
+        problems.append("README: High-Level Design Mermaid flowchart missing")
+    if "classDiagram" not in readme:
+        problems.append("README: Low-Level Design Mermaid classDiagram missing")
+    return problems
 
 
 if __name__ == "__main__":
