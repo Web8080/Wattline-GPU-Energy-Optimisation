@@ -19,8 +19,6 @@ Governing standard and audit:
 - [Comprehensive PRD standard](docs/prd-standard.md)
 - [PRD audit](docs/00-prd-audit.md)
 
-The 17 independent documents:
-
 1. [Product definition](docs/01-product-definition.md)
 2. [Business case](docs/02-business-case.md)
 3. [Scope](docs/03-scope.md)
