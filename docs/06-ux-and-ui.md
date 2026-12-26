@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 Status: Implemented in this release as the dashboard at https://wattline.pages.dev/ on simulated telemetry. Customer deployment design and Roadmap items are labelled where they appear.
 
 ## Information architecture

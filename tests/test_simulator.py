@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Tests for the deterministic synthetic fleet and telemetry simulator.
 # Connections: Exercises src/wattline/simulator.py and models.py.
 import sys

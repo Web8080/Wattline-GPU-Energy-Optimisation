@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented in this release (evaluation demo), Customer
 deployment design (operator cluster), Roadmap (hosted multi-tenant
@@ -11,17 +10,14 @@ below are design commitments for a first pilot, not operating history.
 
 ## Evaluation demo runbook, Implemented in this release
 
-Cloudflare Pages project wattline serves the static dashboard at
-https://wattline.pages.dev/ with simulated data; wrangler.toml names the
-project and sets pages_build_output_dir to web. The repository is not yet
-connected to Cloudflare Pages, so pushing to GitHub does not update the
-demo. Redeploy by direct upload: regenerate the seed if data changed
-(`python3 scripts/generate_seed.py`), zip the contents of web/ with
-index.html at the zip root, upload as a new deployment in Workers and
-Pages, then verify HTTP 200 and simulated labelling. With an
-authenticated Wrangler CLI: `wrangler pages deploy web --project-name
-wattline`. Rollback is redeploying the previous upload. [Open question]
-When to connect the repository for automatic deploys from main.
+Cloudflare Pages project `wattline` serves the static dashboard at
+https://wattline.pages.dev/ with simulated data. `wrangler.toml` sets
+`pages_build_output_dir` to `web`. Deploy by direct upload of `web/`:
+regenerate the seed if data changed (`python3 scripts/generate_seed.py`),
+zip `web/` with `index.html` at the zip root, upload as a new
+deployment, verify HTTP 200 and simulated labelling. Equivalent:
+`wrangler pages deploy web --project-name wattline`. Rollback:
+redeploy the previous upload.
 
 ## Container and customer deployment
 

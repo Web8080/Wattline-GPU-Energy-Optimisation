@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Deny-by-default policy checks for any proposed GPU power cap change.
 # Connections: Reads PolicyEnvelope from models.py; enforced by controller.py before any actuator call.
 """Policy enforcement. Every check must pass; any failure denies the action."""

@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented means in this repository and tested. Customer deployment
 design means specified for a customer environment, not running here. Roadmap
@@ -47,7 +46,7 @@ deployment design answer, sized from measured pilot volume.
 
 [Open question] What fleet size, sample interval and retention period must
 the first deployment support? Those three numbers size storage, ingest and
-cost, and no sizing is honest without them.
+cost, and sizing needs them.
 
 ## Operability
 

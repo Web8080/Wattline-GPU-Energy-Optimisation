@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented means in this repository and tested. Customer deployment
 design means specified for a customer environment, not running here. Roadmap
@@ -69,7 +68,7 @@ canary rollout before control is enabled anywhere.
 No compliance certification is claimed for this release. Carbon figures are
 always estimated with a sourced, dated factor and stated provenance, cost
 inherits the energy basis, and measured, attributed and estimated savings
-stay labelled separately, which supports honest energy and carbon reporting
+stay labelled separately, which supports energy and carbon reporting
 without overstating it. Roadmap: mapping evidence exports to the customer's
 chosen reporting framework once a customer names one.
 [Open question] Which framework, audit period and evidence retention does

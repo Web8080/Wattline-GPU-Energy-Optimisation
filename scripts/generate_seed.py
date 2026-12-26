@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
 # Purpose: Generate web/data.json for the public dashboard from the Python service.
 # Connections: Imports wattline.api, recommendations and benchmark; output consumed by web/app.js.
 """Regenerate the dashboard seed. Data is simulated and labelled in the UI."""
@@ -22,7 +21,7 @@ def main() -> None:
         actor="seed")
     service.replay_saved({"ceiling_kw": 4.0}, actor="seed")
     payload = {
-        "generated": "24 December 2026",
+        "generated": "simulated evaluation",
         "simulated": True,
         "overview": service.overview(),
         "fleet": [asdict(s) | {"workload_class": s.workload_class.value}

@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Tests for deny-by-default policy, bounded control and automatic rollback.
 # Connections: Exercises policy.py, controller.py, adapters.py and simulator.py.
 import sys

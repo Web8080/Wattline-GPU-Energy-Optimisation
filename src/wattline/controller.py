@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Bounded controller with canary scope, guardrails, automatic rollback and audit evidence.
 # Connections: Enforces policy.py, drives an actuator (simulated here), records AuditEvent from models.py.
 """Controller.

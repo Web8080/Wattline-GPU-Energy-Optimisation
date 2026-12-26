@@ -1,6 +1,5 @@
 # Author: Victor Ibhafidon
-# Date: 23 December 2026
-# Purpose: Day 3 tests for circuit ceiling replay, energy receipts and optimiser depth.
+# Purpose: Tests for circuit ceiling replay, energy receipts and optimiser depth.
 # Connections: Exercises benchmark.py, reporting.py, recommendations.py and api.py.
 import sys
 import unittest

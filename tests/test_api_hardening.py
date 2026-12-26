@@ -1,6 +1,5 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
-# Purpose: Day 4 API hardening tests: headers, rate limit, body rules, validation and new routes.
+# Purpose: API hardening tests: headers, rate limit, body rules, validation and new routes.
 # Connections: Drives api.py make_handler over HTTP on an ephemeral port.
 import json
 import sys

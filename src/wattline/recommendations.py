@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 23 December 2026
 # Purpose: Optimiser recommendations with confidence, rack ceiling awareness and forecast intervals.
 # Connections: Reads telemetry aggregates; consumed by api.py and the dashboard exception queue.
 """Recommendations. Expected effects are estimates with a stated method,

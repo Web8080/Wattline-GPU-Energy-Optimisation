@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented means in this repository and tested. Customer deployment
 design means specified for a customer environment, not running here. Roadmap
@@ -77,4 +76,4 @@ keys, row-level security keyed on `tenant_id`, time-series partitioning for
 SQL in `Store` is deliberately plain so the schema ports without redesign,
 but the port itself, its migration tooling and backfill checks are not built
 here. Roadmap: facility meter and PDU entities, and Slurm, AMD and Intel
-inventory shapes, are not in the schema today.
+inventory shapes, are not in the schema.

@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 23 December 2026
 # Purpose: Tariff, carbon, attribution and per-run energy receipts with basis labels kept separate.
 # Connections: Consumes energy.py figures and api.py summaries; feeds dashboard and API reports.
 """Tariff and carbon reporting, workload attribution views.

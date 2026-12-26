@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Integration adapter boundaries for NVML, DCGM Exporter and Kubernetes, simulated in evaluation.
 # Connections: SimulatedNVML wraps simulator.py; parsers feed api.py; real adapters are customer deployment.
 """Adapter boundaries.

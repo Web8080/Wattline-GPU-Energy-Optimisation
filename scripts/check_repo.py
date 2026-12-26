@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Repository checks for script headers, excluded wording, data model drift and the comprehensive PRD standard before every push.
 # Connections: Run by CI (.github/workflows/ci.yml) and manually before commits; calls scripts/generate_data_model.py --check and verifies README table of contents against docs/.
 """Fail if headers, wording, data model, PRD documents, table of contents or system design diagrams drift."""
@@ -10,12 +9,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED = ["bastion", "interview", "portfolio", "co-authored", "collaborat"]
-HEADER_FIELDS = ["Author: Victor Ibhafidon", "Date:", "Purpose:", "Connections:"]
+# Process-diary phrases. Short technical writing only.
+BANNED = [
+    "build week", "finish gate", "christmas", "directed by", "prd audit",
+    "deliverables checklist", "direct-upload redeploy was blocked",
+    "day 1", "day 2", "day 3", "day 4",
+]
+HEADER_FIELDS = ["Author: Victor Ibhafidon", "Purpose:", "Connections:"]
 SCRIPT_SUFFIXES = {".py", ".js", ".sh"}
 TEXT_SUFFIXES = {".py", ".js", ".md", ".html", ".css", ".yml", ".yaml", ".json", ".toml", ".svg", ".dbml"}
 PRD_DOCS = [
     "docs/prd-standard.md",
-    "docs/00-prd-audit.md",
     "docs/01-product-definition.md",
     "docs/02-business-case.md",
     "docs/03-scope.md",
@@ -48,6 +52,9 @@ def main() -> int:
         for word in EXCLUDED:
             if word in lowered:
                 problems.append(f"{path.relative_to(ROOT)}: excluded wording '{word}'")
+        for phrase in BANNED:
+            if phrase in lowered:
+                problems.append(f"{path.relative_to(ROOT)}: process-diary phrase '{phrase}'")
         if "\u2014" in text:
             problems.append(f"{path.relative_to(ROOT)}: em dash found")
         if path.suffix in SCRIPT_SUFFIXES:

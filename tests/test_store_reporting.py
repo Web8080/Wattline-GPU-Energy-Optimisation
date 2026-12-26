@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 22 December 2026
 # Purpose: Tests for persistence, tenant isolation, tariff, carbon and attribution reporting.
 # Connections: Exercises store.py, reporting.py and the tenant routes in api.py.
 import json

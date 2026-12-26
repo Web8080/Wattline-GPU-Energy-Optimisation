@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 Status: Implemented in this release for the simulated evaluation build. Customer deployment design and Roadmap items are labelled where they appear.
 
 Live evaluation: https://wattline.pages.dev/ . Simulated telemetry for evaluation. No real hardware is controlled. There are no customers, users, revenue or realised outcomes yet, and none are claimed.

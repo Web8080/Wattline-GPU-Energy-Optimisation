@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
 # Purpose: Evidence pack export with a hash manifest and CSV views, so a reviewer can verify what was exported.
 # Connections: Assembles api.py views (overview, attribution, budgets, audit, benchmark runs); served by api.py and the dashboard download.
 """Evidence export.

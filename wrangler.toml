@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Cloudflare Pages configuration for the Wattline simulated demo.
 # Connections: Deploys the static dashboard in web/ to Cloudflare Pages.
 # Licence: MIT

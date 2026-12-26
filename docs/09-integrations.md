@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented means in this repository and tested. Customer deployment
 design means specified for a customer environment, not running here. Roadmap

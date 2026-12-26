@@ -2,11 +2,8 @@
 
 Live test URL: https://wattline.pages.dev/
 
-Hosted on Cloudflare Pages, project `wattline`, deployed by direct upload
-of the `web/` contents. The Day 4 dashboard is the version verified live on
-24 December 2026, including the Budgets and alerts view with 10 budgets
-and tenant-a at 86.96 percent with a warning status. Simulated telemetry
-for evaluation. No real hardware is controlled.
+Cloudflare Pages, project `wattline`, direct upload of `web/`.
+Simulated telemetry. No real hardware is controlled.
 
 ![Wattline logo](web/assets/logo.svg)
 
@@ -14,10 +11,7 @@ for evaluation. No real hardware is controlled.
 
 ## Table of contents
 
-Governing standard and audit:
-
 - [Comprehensive PRD standard](docs/prd-standard.md)
-- [PRD audit](docs/00-prd-audit.md)
 
 1. [Product definition](docs/01-product-definition.md)
 2. [Business case](docs/02-business-case.md)
@@ -52,7 +46,7 @@ Measured savings are labelled separately from attributed and estimated
 savings everywhere: product, API, dashboard and this document. There are no
 customers, users, revenue or realised outcomes yet, and none are claimed.
 
-## Why this exists
+## Problem
 
 GPU fleets are provisioned for peak power, then run uneven workloads.
 Operators cannot easily answer four questions: how much energy did this
@@ -67,139 +61,49 @@ The reference company studied for this product is Neuralwatt
 discipline, not its claims. Vendor-reported reference results are summarised
 and labelled in [docs/17-appendices.md](docs/17-appendices.md).
 
-## What is implemented today
+## Implemented
 
-Day 1 of the build week, 21 December 2026:
-
-- Deterministic simulated fleet: 128 GPUs, 4 racks, 39 workloads across
-  latency-critical inference, throughput inference, training, batch,
-  development and unknown classes. Simulated and labelled.
+- Simulated fleet: 128 GPUs, 4 racks, 39 workloads. Labelled simulated.
 - Energy accounting: measured counter deltas, attributed shares with idle
-  and unattributed remainder visible, power-sample integration labelled
-  estimated, counter resets reported unavailable, tariff cost inheriting the
-  energy basis, carbon always estimated with a sourced factor.
-- Policy engine: deny by default, observe as the default mode, administrator
-  envelopes, protected workloads never capped, allowed workload classes,
-  canary scope, maximum step, cooldown, thermal ceiling, approval mode.
-- Bounded controller on a simulated actuator: apply inside envelope,
-  guardrail checks on p95 latency, throughput, error rate, temperature and
-  telemetry freshness, automatic rollback to the prior limit or administrator
-  default, manual rollback, audit events for applied and denied actions.
-- Recommendations: idle consolidation, cap-headroom trials and saturation
-  warnings, each with an estimated effect, method and risk.
-- A/B benchmark harness: alternating order, warm-up excluded, three
-  repetitions minimum, counter-delta energy, throughput, p95 latency and
-  joules per token, simulated and labelled.
-- Integration boundaries: DCGM Exporter Prometheus parser, Kubernetes
-  pod-to-GPU workload join, simulated NVML actuator.
-- HTTP JSON API with viewer, operator and admin role checks.
-- Enterprise dashboard: overview KPIs and power chart, fleet table with
-  search and class filter, recommendation exception queue, policy and
-  canary control panel, benchmark view, audit history. Responsive, tested
-  at desktop and mobile widths.
-- 24 automated tests, CI, repository checks for script headers and wording.
+  and unattributed remainder shown, power-sample integration labelled
+  estimated, counter resets reported unavailable.
+- Attribution and receipts: per-workload, per-tenant and fleet energy,
+  cost and carbon, each with basis, method and carbon provenance. Cost
+  inherits the energy basis. Carbon is always estimated.
+- Tariff and carbon reporting: time-of-use tariff, peak window, PUE.
+  Defaults are illustrative, not a contracted tariff.
+- Recommendations: idle consolidation, cap-headroom trials, saturation
+  warnings, rack ceiling protection, batch tariff window shifting. Each
+  carries estimated effect, method, confidence and rollback guardrail.
+- Policy engine: deny by default, observe default, administrator
+  envelopes, protected workloads, canary scope, maximum step, cooldown,
+  thermal ceiling, approval mode.
+- Bounded controller, simulated actuator: apply inside envelope,
+  guardrails on p95 latency, throughput, error rate, temperature and
+  telemetry freshness, automatic and manual rollback, audit events for
+  applied and denied actions.
+- Benchmarks: A/B harness with alternating order and warm-up excluded;
+  circuit ceiling replay on identical simulated traffic. Runs saved with
+  parameters and full labelled result, re-readable by id.
+- Budgets and alerts: kWh ceilings per tenant, rack and cluster.
+  Projection to period end is linear extrapolation, labelled estimated.
+  Alerts notify only. They never apply a cap or change an envelope.
+- Evidence export: overview, attribution, budgets, alerts,
+  recommendations, policy, audit and saved benchmark runs, with SHA-256
+  manifest hash. CSV exports carry basis and simulated columns.
+- Persistence: SQLite store for inventory, workloads, telemetry, policy
+  versions, budgets, alerts, benchmark runs and audit events, with
+  retention pruning. Tenant-scoped reads deny by default.
+- Integrations: DCGM Exporter Prometheus parser, Kubernetes pod-to-GPU
+  join, simulated NVML actuator, Prometheus export at `/metrics`.
+- API: HTTP JSON, viewer, operator and admin roles, security headers,
+  rate limiting, body and content-type limits, structured errors.
+- Dashboard: overview, fleet, attribution, recommendations, policy,
+  budgets, benchmark and audit views. Responsive.
+- 72 automated tests. Data model: 9 tables, 72 columns, generated from
+  the schema.
 
-Day 2 of the build week, 22 December 2026:
-
-- Persistence: SQLite store for fleet inventory, workloads, telemetry
-  samples, policy envelope versions and audit events, with retention
-  pruning. Policy and audit survive a restart. Customer deployment design
-  ports the same schema to PostgreSQL with row-level security.
-- Tenant isolation: tenant_id on every tenant-owned row, tenant-scoped
-  reads deny by default, cross-tenant access returns the same error as a
-  missing record so existence is not disclosed, samples with no tenant
-  mapping are rejected rather than stored unscoped. API routes
-  `/api/attribution` and `/api/tenants/<tenant>/energy` honour the
-  X-Tenant header scope.
-- Tariff and carbon reporting: time-of-use tariff with peak window and
-  PUE, cost inherits the energy basis, carbon always estimated with a
-  sourced, dated factor. Defaults are illustrative for the simulated
-  evaluation and labelled as such, never a contracted tariff.
-- Workload attribution views: per-workload and per-tenant energy, share,
-  cost and estimated carbon in API and dashboard, idle energy as its own
-  line, fleet total measured, splits attributed.
-- Prometheus export at `/metrics`: per-GPU power, utilisation, cap and
-  counter energy, fleet, idle, control state, recommendations, audited
-  actions, tenant energy and carbon. Every series carries
-  simulated="true" in the evaluation build. Grafana dashboard updated.
-- Dashboard control click-through tests: headless Chromium drives every
-  nav view, tenant filter, tariff inputs, fleet search, policy save,
-  deny-by-default cap, approval, apply, guardrail and manual rollback,
-  recommendation decision and audit, 26 checks. Static control contract
-  tests run everywhere, including CI.
-- 47 automated tests, CI, repository checks.
-
-Day 3 of the build week, 23 December 2026:
-
-- Circuit ceiling replay in the Benchmark view: identical simulated
-  traffic replayed twice on 8 simulated GPUs over 60 minutes, baseline at
-  device maximum cap against a Wattline policy that scales caps
-  proportionally to hold the rack at or below a 4.0 kW circuit ceiling.
-  Chart with ceiling line, output tokens, tokens per second, tokens per
-  joule, time over ceiling, and the simulation disclosure printed under
-  the chart. Basis estimated from the declared demand and throughput
-  model, never a measured saving.
-- Energy receipts: every workload run, tenant total and fleet total in
-  the attribution report carries a receipt with joules, kWh, cost,
-  carbon estimate, basis, method string and carbon provenance (factor,
-  source, validity, location basis, as-of date, facility overhead
-  treatment). Cost inherits the energy basis, carbon is always
-  estimated. Receipts render in the dashboard attribution table and in
-  the API.
-- Optimiser depth: recommendations carry confidence with its basis,
-  rack power against circuit ceiling with headroom, an estimated
-  forecast interval for the daily saving, and the named rollback
-  guardrail. New kinds: rack ceiling protection and batch tariff window
-  shifting. Nothing applies itself, deny by default stands.
-- 56 automated tests including replay, receipt and optimiser checks and
-  an extended dashboard click-through, CI, repository checks.
-
-Day 4 of the build week, 24 December 2026:
-
-- Energy budgets and alerts: administrator-set kWh ceilings per tenant,
-  rack and cluster over a named period, evaluated against attributed
-  tenant energy or measured rack and cluster counter deltas on simulated
-  counters. Status is within budget, warning, projected breach or
-  breached. The projection to period end is a linear extrapolation and is
-  labelled estimated with its method. Alerts are notification records
-  only, deduplicated while open, acknowledgeable by an operator, and
-  never apply a cap or change an envelope. Evaluation limits are
-  illustrative fixtures on simulated data, not a customer budget.
-- Evidence export: one pack with overview, attribution and receipts,
-  budgets, alerts, recommendations, policy, audit and saved benchmark
-  runs, basis labels intact, plus a manifest carrying a SHA-256 hash of
-  the canonical JSON of the contents so edits after export are
-  detectable. The hash does not certify the telemetry source, and the
-  simulated label says so. CSV exports for attribution, budgets and
-  audit carry basis and simulated columns. Export requires the operator
-  role in the API and the dashboard.
-- Saved benchmark runs: every A/B benchmark and circuit ceiling replay
-  run through the API is persisted with run id, kind, actor, parameters
-  and the full labelled result, and can be re-read by id. Evidence cites
-  a saved run instead of a re-run from memory.
-- API hardening: security headers on every response (nosniff, frame
-  denial, no referrer, no-store, request id), sliding-window rate
-  limiting with 429 and Retry-After, a 64 KB body limit, JSON
-  content-type enforcement, structured errors with stable codes, numeric
-  range and tenant identifier validation, unknown subjects returning 404
-  instead of a server error, query strings parsed properly, and 405 for
-  unsupported methods. Prometheus export adds budget percent used and
-  open alerts by severity.
-- Dashboard: Budgets and alerts view with percent-used bars, alert
-  acknowledgement, admin budget saving, evidence downloads, and a saved
-  benchmark runs table in the Benchmark view, all covered by the
-  click-through test at desktop and mobile widths.
-- 72 automated tests, CI, repository checks. The data model now covers
-  9 tables and 72 columns, regenerated from the schema.
-
-Finish gate, Monday 28 December 2026 morning: the remaining gate work is
-the final visual test, README and About verification, and the
-deliverables checklist against the programme. On 25 December 2026 the
-comprehensive PRD audit and fill was directed and completed: 17 independent
-documents, table of contents after the dashboard picture, HLD and LLD
-diagrams, repository check enforcement. See docs/00-prd-audit.md.
-
-Customer deployment design and roadmap items are labelled in
+Customer deployment design and Roadmap items are labelled in
 [docs/08-system-design.md](docs/08-system-design.md).
 
 ## System design
@@ -524,8 +428,8 @@ Energy saving 8.03 percent, throughput change minus 10.28 percent, p95
 latency change plus 7.52 percent. Basis: measured counter delta on simulated
 telemetry with a declared simulated workload model. The trial cap saves
 energy but worsens joules per token and tail latency beyond the 2 percent
-guardrail tolerance, so Wattline would roll it back. That is the point of
-the harness: trade-offs shown, not hidden. Not a saving claim for any fleet.
+guardrail tolerance, so Wattline would roll it back. Not a saving claim
+for any fleet.
 
 Circuit ceiling replay, identical simulated traffic, 8 simulated GPUs,
 60 minutes, ceiling 4.0 kW:
@@ -587,40 +491,24 @@ optimisation logic is deterministic by design.
 Run the dashboard locally: `python3 scripts/generate_seed.py`, then serve
 `web/` over HTTP, for example `python3 -m http.server --directory web 8765`.
 
-## Deployment runbook
+## Deployment
 
-Evaluation demo, implemented: Cloudflare Pages project `wattline` serves
-the static dashboard at https://wattline.pages.dev/ with simulated data.
-`wrangler.toml` at the repository root names the project and sets
-`pages_build_output_dir = "web"`. The current deployment was made by direct
-upload on 24 December 2026 and verified live with the Day 4 Budgets and
-alerts view. The repository is not yet connected to
-Cloudflare Pages, so pushing to GitHub does not update the live demo.
-Until that Git connection is authorised, redeploy after any dashboard
-change as follows:
+Evaluation demo: Cloudflare Pages project `wattline` serves the static
+dashboard in `web/` with simulated data. `wrangler.toml` sets
+`pages_build_output_dir = "web"`.
 
-1. Regenerate the seed if data changed: `python3 scripts/generate_seed.py`.
-2. Zip the contents of `web/` so `index.html` sits at the zip root, for
-   example `cd web && zip -r ../wattline-web.zip .`.
-3. In the Cloudflare dashboard, open Workers & Pages, project `wattline`,
-   create a new deployment and upload the zip.
-4. Verify https://wattline.pages.dev/ returns HTTP 200 and the dashboard
-   loads with its simulated telemetry labelling intact.
+Deploy: regenerate the seed if data changed
+(`python3 scripts/generate_seed.py`), then upload the contents of `web/`
+with `index.html` at the zip root, or run
+`wrangler pages deploy web --project-name wattline`. Verify
+https://wattline.pages.dev/ returns HTTP 200 with simulated labelling
+intact. Rollback: redeploy the previous upload.
 
-With an authenticated Wrangler CLI the equivalent is
-`wrangler pages deploy web --project-name wattline`. Once the Git
-connection is authorised, connect this repository with production branch
-`main`, no build command and output directory `web`, and direct uploads
-are no longer needed.
-
-Container: `Dockerfile` runs the API as a non-root user. Customer deployment
-design: `deploy/kubernetes.yaml` for the control plane with a read-only
-service account, `deploy/grafana-dashboard.json` for Prometheus-backed
-panels, node agent as a DaemonSet after privileged-agent security review.
-Rollback of a deployment is a standard image rollback; GPU caps fail safe
-to the administrator default independently of the control plane. Rollback
-of the evaluation demo is redeploying the previous upload in Cloudflare
-Pages.
+Container: `Dockerfile` runs the API as a non-root user.
+Customer deployment design: `deploy/kubernetes.yaml`,
+`deploy/grafana-dashboard.json`, node agent as a DaemonSet after
+privileged-agent security review. GPU caps fail safe to the
+administrator default independently of the control plane.
 
 ## Security and hardening
 
@@ -628,9 +516,8 @@ Implemented: deny-by-default control, observe default, protected workloads,
 canary scope, step and cooldown limits, thermal ceiling, role checks on
 write endpoints, audit for applied and denied actions, simulated data only,
 no secrets in the repository, script-header and wording checks in CI.
-API hardening, implemented 24 December 2026: security headers, rate
-limiting, body size and content-type limits, structured errors, input
-range and identifier validation. Alerts and budgets cannot take control
+API: security headers, rate limiting, body size and content-type
+limits, structured errors, input range and identifier validation. Alerts and budgets cannot take control
 action by design. Evidence packs carry a tamper-evident manifest hash.
 
 Customer deployment design: SSO and RBAC, PostgreSQL row-level tenant
@@ -654,8 +541,8 @@ baseline disputes, so they follow a measured pilot, never precede it.
 
 ## Forecasted costs and ROI
 
-Forecast, labelled: build cost is engineering time in this build week plus
-customer-side agent security review and integration. Operating cost drivers
+Forecast: implementation cost is engineering time plus customer-side
+agent security review and integration. Operating cost drivers
 are control plane hosting, telemetry storage and support. ROI depends on
 measured saving, tariff, demand charges and whether saved power is banked
 or reused, per the arithmetic above. No revenue forecast is stated because
@@ -698,7 +585,6 @@ deployment design or roadmap, labelled as such.
 ## Documents
 
 - [Comprehensive PRD standard](docs/prd-standard.md)
-- [PRD audit](docs/00-prd-audit.md)
 - [Product definition](docs/01-product-definition.md)
 - [Business case](docs/02-business-case.md)
 - [Scope](docs/03-scope.md)

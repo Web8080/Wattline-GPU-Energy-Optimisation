@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 22 December 2026
 # Purpose: Headless-browser click-through of every dashboard control.
 # Connections: Serves the repo, drives tests/clickthrough.html in Chromium, checks web/app.js.
 """Live dashboard click-through.

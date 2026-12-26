@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
 # Purpose: Generate the README data model section and docs/data-model.dbml from the actual SQLite schema by introspection, so documentation cannot drift from the code. Run with --check to fail on drift without writing.
 # Connections: Reads SCHEMA from src/wattline/store.py; writes docs/data-model.dbml and the Data model section of README.md; invoked by scripts/check_repo.py in check mode and manually after schema changes.
 """Generate Mermaid erDiagram and DBML from the Wattline schema.

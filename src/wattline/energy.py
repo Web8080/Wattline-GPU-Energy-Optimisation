@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Energy accounting with measured, attributed and estimated bases kept separate.
 # Connections: Consumes TelemetrySample from models.py; used by attribution, reporting and api.py.
 """Energy maths.

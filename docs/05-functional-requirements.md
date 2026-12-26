@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 Status: Implemented in this release on simulated telemetry unless labelled Customer deployment design or Roadmap. No real hardware is controlled and no customer outcome is claimed.
 
 ## Requirements

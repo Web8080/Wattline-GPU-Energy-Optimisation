@@ -1,5 +1,4 @@
 // Author: Victor Ibhafidon
-// Date: 24 December 2026
 // Purpose: Wattline dashboard behaviour over simulated seed data, mirroring server policy rules.
 // Connections: Reads web/data.json from scripts/generate_seed.py; policy logic mirrors src/wattline/policy.py.
 "use strict";

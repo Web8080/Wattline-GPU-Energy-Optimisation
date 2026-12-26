@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 Status: Implemented in this release as a simulated evaluation. Commercial figures below are forecast and assumption, not results. Customer deployment design and Roadmap items are labelled where they appear.
 
 There are no customers, users, revenue or realised outcomes yet. Nothing in this document is a saving claim for any real fleet.
@@ -27,7 +26,7 @@ Inference: the lowest-risk route is a read-only energy audit on a subset of node
 
 ## Costs, risks and kill criteria
 
-Forecast: build cost so far is engineering time in the build week. Customer deployment design adds node agent security review, a GPU and driver matrix, scheduler integration, facility meter access, tariff and carbon factor sourcing, benchmark design and change management for control enablement. Operating cost drivers are control plane hosting, telemetry storage and support.
+Forecast: implementation cost is engineering time. Customer deployment design adds node agent security review, a GPU and driver matrix, scheduler integration, facility meter access, tariff and carbon factor sourcing, benchmark design and change management for control enablement. Operating cost drivers are control plane hosting, telemetry storage and support.
 
 Kill criteria for a pilot: guardrail breaches without rollback, attribution coverage too low to price, or a measured saving whose confidence interval includes zero after the agreed window. No revenue forecast is stated because pipeline, pricing tests and delivery cost are not yet evidenced.
 

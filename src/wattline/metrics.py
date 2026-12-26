@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
 # Purpose: Prometheus exposition of Wattline fleet, energy, policy and audit metrics.
 # Connections: Reads api.py service state; scraped by Prometheus, charted by Grafana dashboard.
 """Prometheus export.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Author: Victor Ibhafidon | Date: 24 December 2026 | Purpose: Dashboard control click-through driver for headless browser test. Connections: Loads web/index.html in an iframe and clicks its controls. -->
+<!-- Author: Victor Ibhafidon | Purpose: Dashboard control click-through driver for headless browser test. Connections: Loads web/index.html in an iframe and clicks its controls. -->
 <html lang="en-GB"><head><meta charset="utf-8"><title>clickthrough</title></head>
 <body>
 <iframe id="app" src="../web/index.html" width="1280" height="900"></iframe>
@@ -104,7 +104,7 @@ document.getElementById("app").addEventListener("load", () => {
       check("recommendation confidence visible", recText.includes("Confidence"));
       check("recommendation forecast interval visible", recText.includes("Forecast saving"));
       check("recommendation rollback guardrail visible", recText.includes("Rollback guardrail"));
-      // Budgets, alerts, evidence export and saved runs (Day 4).
+      // Budgets, alerts, evidence export and saved runs.
       doc.querySelector('[data-view="budgets"]').click();
       check("budget rows render", doc.querySelectorAll("#budget-table tbody tr").length > 3);
       check("budget status visible", doc.querySelector("#budget-table tbody").textContent.includes("within budget"));

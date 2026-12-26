@@ -1,6 +1,5 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
-# Purpose: Day 4 tests for budgets, alerts, evidence export and saved benchmark runs.
+# Purpose: Tests for budgets, alerts, evidence export and saved benchmark runs.
 # Connections: Exercises budgets.py, evidence.py and the new store.py tables.
 import sys
 import unittest
@@ -106,7 +105,7 @@ class TestEvidence(unittest.TestCase):
             audit=[{"timestamp_s": 1.0, "actor": "admin", "action": "policy_updated",
                     "subject": "cluster-lon-1", "detail": "mode=observe",
                     "outcome": "applied"}],
-            benchmark_runs=[], generated_at="24 December 2026")
+            benchmark_runs=[], generated_at="test")
 
     def test_pack_hash_verifies_and_tamper_is_detected(self):
         pack = self.pack()

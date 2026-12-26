@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Customer deployment design for the Wattline control plane on Kubernetes.
 # Connections: Deploys the Dockerfile image; node agent DaemonSet and RBAC are designed in docs/architecture-security-api.md.
 # Status: Customer deployment design. Not applied anywhere by this repository.

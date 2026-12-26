@@ -1,5 +1,5 @@
 {
- "generated": "24 December 2026",
+ "generated": "simulated evaluation",
  "simulated": true,
  "overview": {
   "simulated": true,
@@ -6345,7 +6345,7 @@
   "manifest": {
    "product": "Wattline",
    "pack_version": 1,
-   "generated_at": "24 December 2026 (simulated evaluation build)",
+   "generated_at": "simulated evaluation",
    "simulated": true,
    "data_label": "Simulated telemetry for evaluation. No real hardware is controlled. Measured, attributed and estimated figures keep their basis labels inside each section.",
    "sections": [

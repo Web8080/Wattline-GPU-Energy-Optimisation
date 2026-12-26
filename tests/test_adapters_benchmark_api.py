@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Tests for DCGM parsing, Kubernetes join, benchmark harness and API role checks.
 # Connections: Exercises adapters.py, benchmark.py and api.py.
 import sys

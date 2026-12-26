@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Deterministic synthetic GPU fleet and telemetry for evaluation, clearly labelled simulated.
 # Connections: Produces models.py objects consumed by energy.py, controller.py, api.py and the dashboard seed.
 """Simulated telemetry. This is not hardware data and never claims to be.

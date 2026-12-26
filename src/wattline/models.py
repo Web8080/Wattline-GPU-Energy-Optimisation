@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Core domain models for GPU fleet inventory, workloads, telemetry and policy envelopes.
 # Connections: Used by simulator.py, energy.py, policy.py, controller.py, api.py and the test suite.
 """Domain models. All energy figures carry an explicit measurement basis."""

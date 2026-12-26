@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 23 December 2026
 # Purpose: Repeatable A/B benchmark and circuit ceiling replay on identical simulated traffic.
 # Connections: Drives simulator.py; results feed api.py, the dashboard Benchmark view and README evidence.
 """Benchmark harness.

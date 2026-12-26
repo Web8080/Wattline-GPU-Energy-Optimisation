@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 22 December 2026
 # Purpose: Tests for Prometheus export and dashboard control wiring contract.
 # Connections: Exercises metrics.py, api.py /metrics and web/index.html with web/app.js.
 import json

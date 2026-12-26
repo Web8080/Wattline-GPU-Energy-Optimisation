@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented in this release, Customer deployment design, Roadmap.
 No customers, users, revenue or realised outcomes exist yet.
@@ -49,10 +48,9 @@ NVML and DCGM Exporter. Labels: Fact, Inference, Assumption.
 ## Research sources
 
 Neuralwatt site and methodology documentation, https://neuralwatt.com.
-NVIDIA NVML and DCGM Exporter documentation. Repository evidence: README, the 17 documents in docs/ (superseding the
-four thin documents named in docs/00-prd-audit.md), generated
-data model (Mermaid erDiagram and docs/data-model.dbml), and the 72 tests
-in tests/. Commercial figures are labelled assumption arithmetic, not
+NVIDIA NVML and DCGM Exporter documentation. Repository evidence: README, the documents in docs/, generated data
+model (Mermaid erDiagram and docs/data-model.dbml), and the 72 tests in
+tests/. Commercial figures are labelled assumption arithmetic, not
 market research findings.
 
 ## Architecture decision records
@@ -65,40 +63,29 @@ model: optimisation logic is rule-based and traceable; any future model
 never overrides envelopes or guardrails, Roadmap. ADR-4 SQLite for
 evaluation, PostgreSQL for customer deployment: tenant scoping
 Implemented in this release, row-level isolation Customer deployment
-design. ADR-5 Cloudflare Pages demo: static dashboard by direct upload,
-simulated data labelled; Git connection pending authorisation. ADR-6
+design. ADR-5 Cloudflare Pages demo: static dashboard, direct upload of web/,
+simulated data labelled. ADR-6
 Basis labelling everywhere: product, API, dashboard, metrics and exports
 carry measured, attributed, estimated or unavailable.
 
-## Change log
-
-21 December 2026: Day 1 core build, 24 tests. 22 December: persistence,
-tenant isolation, metrics, 47 tests. 23 December: replay, receipts,
-optimiser depth, 56 tests. 24 December: budgets, alerts, evidence export,
-API hardening, 72 tests, live demo verified. 25 December: PRD documents
-00 to 17 fill. [Open question] Versioning scheme for the first pilot
-release.
-
 ## Traceability matrix
 
-FR groups below are expanded in document 05. Design doc means the PRD
-document carrying the design; release day means the build week day the
-simulated path landed.
+FR groups are expanded in document 05.
 
-| FR | Area | Design doc | Test file | Release day |
+| FR | Area | Design doc | Test file | Release |
 |---|---|---|---|---|
-| FR-01 | Telemetry and inventory | 08, 09 | test_simulator, test_adapters_benchmark_api | Day 1 |
-| FR-02 | Energy accounting | 07, 10 | test_energy | Day 1 |
-| FR-03 | Attribution and receipts | 07, 13 | test_store_reporting, test_day3_replay_receipts_optimiser | Day 2, Day 3 |
-| FR-04 | Recommendations | 10 | test_adapters_benchmark_api, test_day3_replay_receipts_optimiser | Day 1, Day 3 |
-| FR-05 | Policy envelopes | 08, 11 | test_policy_controller | Day 1 |
-| FR-06 | Bounded control | 08, 11 | test_policy_controller | Day 1 |
-| FR-07 | Guardrails and rollback | 08, 12 | test_policy_controller | Day 1 |
-| FR-08 | Benchmark and replay | 10, 13 | test_adapters_benchmark_api, test_day3_replay_receipts_optimiser | Day 1, Day 3 |
-| FR-09 | Budgets and alerts | 13 | test_day4_budgets_evidence, test_day4_api_hardening | Day 4 |
-| FR-10 | Evidence export | 11, 13 | test_day4_budgets_evidence | Day 4 |
-| FR-11 | API and RBAC | 09, 11 | test_adapters_benchmark_api, test_day4_api_hardening | Day 1, Day 4 |
-| FR-12 | Metrics | 13 | test_metrics_dashboard | Day 2 |
-| FR-13 | Audit | 11, 13 | test_store_reporting, test_policy_controller | Day 1, Day 2 |
-| FR-14 | Tenant isolation | 07, 11 | test_store_reporting | Day 2 |
-| FR-15 | Dashboard | 06 | test_metrics_dashboard, test_dashboard_clickthrough | Day 1, Day 2, Day 4 |
+| FR-01 | Telemetry and inventory | 08, 09 | test_simulator, test_adapters_benchmark_api | Current |
+| FR-02 | Energy accounting | 07, 10 | test_energy | Current |
+| FR-03 | Attribution and receipts | 07, 13 | test_store_reporting, test_replay_receipts_optimiser | Current |
+| FR-04 | Recommendations | 10 | test_adapters_benchmark_api, test_replay_receipts_optimiser | Current |
+| FR-05 | Policy envelopes | 08, 11 | test_policy_controller | Current |
+| FR-06 | Bounded control | 08, 11 | test_policy_controller | Current |
+| FR-07 | Guardrails and rollback | 08, 12 | test_policy_controller | Current |
+| FR-08 | Benchmark and replay | 10, 13 | test_adapters_benchmark_api, test_replay_receipts_optimiser | Current |
+| FR-09 | Budgets and alerts | 13 | test_budgets_evidence, test_api_hardening | Current |
+| FR-10 | Evidence export | 11, 13 | test_budgets_evidence | Current |
+| FR-11 | API and RBAC | 09, 11 | test_adapters_benchmark_api, test_api_hardening | Current |
+| FR-12 | Metrics | 13 | test_metrics_dashboard | Current |
+| FR-13 | Audit | 11, 13 | test_store_reporting, test_policy_controller | Current |
+| FR-14 | Tenant isolation | 07, 11 | test_store_reporting | Current |
+| FR-15 | Dashboard | 06 | test_metrics_dashboard, test_dashboard_clickthrough | Current |

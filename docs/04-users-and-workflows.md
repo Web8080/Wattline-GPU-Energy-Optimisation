@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 Status: Implemented in this release for the simulated evaluation build. Customer deployment design and Roadmap items are labelled where they appear.
 
 ## Users

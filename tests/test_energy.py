@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 21 December 2026
 # Purpose: Tests for measured, attributed and estimated energy accounting rules.
 # Connections: Exercises src/wattline/energy.py and models.py.
 import sys

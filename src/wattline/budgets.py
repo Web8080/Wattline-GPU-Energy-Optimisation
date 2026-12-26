@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
 # Purpose: Energy budgets and alerts per tenant, rack and cluster with basis labels and estimated projections.
 # Connections: Evaluates reporting.py attribution figures; persisted by store.py; surfaced by api.py, metrics.py and the dashboard.
 """Energy budgets and alerts.
@@ -135,7 +134,7 @@ def default_budgets(tenants: list[str], racks: list[str],
     """Illustrative budgets for the simulated evaluation window.
 
     Limits are set relative to the simulated hour so the dashboard shows
-    each status honestly: one tenant near its warning line, the cluster
+    each status: one tenant near its warning line, the cluster
     inside budget. These are evaluation fixtures, labelled simulated,
     never a customer budget or a savings claim.
     """

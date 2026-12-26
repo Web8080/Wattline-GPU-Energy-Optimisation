@@ -2,28 +2,17 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
-Status: Governing standard for the four AI venture builds and every GitHub
-project moving forward, directed by Victor Ibhafidon on 25 December 2026.
-
-This standard is written in our own words. Product-management methods were
-adapted from public practice, including the lifecycle and evidence habits
-popularised by open product-management skill libraries. No third-party text
-is copied, because those libraries carry non-commercial share-alike terms
-and these products are commercial. Methods are ideas; wording, structure
-and the engineering layer below are ours.
+Governing standard for product specification in this repository.
+Written in our own words. No third-party text is copied.
 
 ## The rule in one paragraph
 
-No product is specified by a single thin document. Every product carries
-17 independent documents, one per area, linked from a table of contents in
-the README immediately after the dashboard picture, so any viewer can find
-each document without hunting. The documents follow the product lifecycle
-in order, problem and evidence before solution, and every claim carries its
-basis. Anything not built is labelled Customer deployment design or
-Roadmap, never presented as implemented. A repository check fails if the
-table of contents, any of the 17 documents, any table-of-contents link,
-the High-Level Design diagram or the Low-Level Design diagram is missing.
+17 independent documents, one per area, linked from a table of contents
+in the README immediately after the dashboard picture. Problem and
+evidence before solution. Every claim carries its basis. Unbuilt items
+are labelled Customer deployment design or Roadmap. The repository check
+fails if the table of contents, any document, any link, the HLD or the
+LLD is missing.
 
 ## Lifecycle order
 
@@ -36,9 +25,6 @@ Product work runs in this order, and the documents are read in this order:
 5. Deliver: how is it priced, launched, measured and retired well?
 6. Drive: how do stakeholders decide, and who owns each decision?
 
-Skipping ahead builds the right thing for the wrong problem. Naming the
-outcome first gives discovery a target. Discovery gives definition
-something real to test. Definition gives development a reason to exist.
 
 ## Evidence discipline
 
@@ -78,11 +64,10 @@ something real to test. Definition gives development a reason to exist.
   design document, its test and its release, in a traceability matrix in
   the appendices. A requirement with no test is not done. A test with no
   requirement is questioned.
-- End self-assessment. The set closes with a self-assessment naming the
-  strongest document, the weakest document, the top assumptions to
-  validate and the recommended next step before the set is shared.
+- Review before sharing: name the weakest document and the top
+  assumptions to validate.
 
-## The 17 independent documents
+## Documents
 
 One document per area, numbered, under docs/:
 
@@ -130,7 +115,7 @@ One document per area, numbered, under docs/:
     retention, regulatory duties, customer prerequisites.
 12. Non-functional requirements: performance, availability, durability,
     backup, RPO, RTO, observability, SLOs, accessibility, supported
-    devices and browsers, each with a target or an honest gap tag.
+    devices and browsers, each with a target or a gap tag.
 13. Analytics and measurement: events, dashboards, KPI definitions,
     attribution method, pilot measurement, reporting cadence.
 14. Delivery plan: roadmap, milestones, dependencies, owners, estimates,
@@ -143,13 +128,12 @@ One document per area, numbered, under docs/:
 17. Appendices: glossary, competitor analysis, research sources,
     architecture decision records, change log, traceability matrix.
 
-Plus two governing documents linked before the 17: this standard, and the
-PRD audit recording gaps found, actions taken and the self-assessment.
+This standard is linked before the 17 documents.
 
 ## README rule
 
 README order: title, live URL immediately under the title, logo,
-dashboard picture, table of contents linking the standard, the audit and
+dashboard picture, table of contents linking the standard and
 all 17 documents, then the product narrative. The README also carries a
 System design section with the HLD flowchart and LLD classDiagram, ASCII
 drill-down diagrams for architecture and core workflow state machine, and
@@ -164,12 +148,17 @@ missing or not immediately after the dashboard picture; any of the 17
 documents is missing; any table-of-contents link does not resolve; the
 HLD flowchart or LLD classDiagram is missing from the README; the data
 model diagram or DBML drifts from the schema; script headers are missing;
-em dashes or excluded wording appear. Existing published repositories
-adopt this standard on their next scheduled push day. No mass push that
-breaks the one-project-push-per-day rule.
+em dashes, excluded wording or process-diary phrases appear.
 
 ## The test
 
 An engineer can build it, a designer can design it, a tester can verify
 it and a buyer can judge it, without guessing. If any of them must guess,
 the gap is tagged [Assumption] or [Open question] until it is closed.
+
+## Writing
+
+Short, technical sentences. No process diary: no build dates, no
+schedule or milestone narration, no deployment
+incident stories, no task checklists. State what the system does, its limits and its
+evidence basis. Commit messages are subject line only.

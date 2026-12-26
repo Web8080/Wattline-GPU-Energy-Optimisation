@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
 # Purpose: Hardened HTTP JSON API with role checks over fleet, policy, control, budgets, alerts, evidence and audit.
 # Connections: Wraps simulator, controller, recommendations, benchmark, budgets and evidence; serves the dashboard data.
 """API layer (standard library HTTP server for the evaluation build).
@@ -270,7 +269,7 @@ class WattlineService:
             policy=self.policy_view(),
             audit=self.audit_view(),
             benchmark_runs=self.store.benchmark_runs(),
-            generated_at="24 December 2026 (simulated evaluation build)")
+            generated_at="simulated evaluation")
 
     def evidence_csv(self, name: str, tenant: str | None = None) -> str:
         if name == "attribution":

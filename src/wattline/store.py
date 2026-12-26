@@ -1,5 +1,4 @@
 # Author: Victor Ibhafidon
-# Date: 24 December 2026
 # Purpose: Persistent store for fleet, telemetry, policy, audit, budgets, alerts and benchmark runs with tenant isolation.
 # Connections: Persists models.py objects for api.py; reporting.py reads tenant energy from it.
 """Persistence and tenant isolation.

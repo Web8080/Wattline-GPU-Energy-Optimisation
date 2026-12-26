@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented in this release (simulated data), Customer deployment
 design (operator fleet), Roadmap (facility reconciliation). No customers

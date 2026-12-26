@@ -2,7 +2,6 @@
 
 Author: Victor Ibhafidon
 Licence: MIT
-Date: 25 December 2026
 
 Labels: Implemented in this release (simulated paths), Customer
 deployment design (operator hardware), Roadmap (load and penetration
@@ -29,9 +28,9 @@ request, plus dashboard seed regeneration.
 | tests/test_store_reporting.py | 13 | Persistence, tenant isolation, cross-tenant denial without disclosure, retention, tariff windows, attribution scoping |
 | tests/test_metrics_dashboard.py | 10 | Prometheus exposition, simulated labels, basis labels, Grafana references, wired controls, rendered elements, navigation |
 | tests/test_dashboard_clickthrough.py | 1 | Every control clicks through in headless Chromium, 26 checks |
-| tests/test_day3_replay_receipts_optimiser.py | 8 | Replay identical traffic and ceiling held, determinism, invalid inputs, receipt provenance, enriched recommendations |
-| tests/test_day4_budgets_evidence.py | 8 | Budget statuses, projected breach estimated, alert dedupe and acknowledgement, saved runs, evidence hash and tamper detection, CSV basis |
-| tests/test_day4_api_hardening.py | 8 | Security headers, request IDs, body rules, validation, budgets and alerts flow, rate limiting |
+| tests/test_replay_receipts_optimiser.py | 8 | Replay identical traffic and ceiling held, determinism, invalid inputs, receipt provenance, enriched recommendations |
+| tests/test_budgets_evidence.py | 8 | Budget statuses, projected breach estimated, alert dedupe and acknowledgement, saved runs, evidence hash and tamper detection, CSV basis |
+| tests/test_api_hardening.py | 8 | Security headers, request IDs, body rules, validation, budgets and alerts flow, rate limiting |
 
 Total: 72 tests. Run with
 `python3 -m unittest discover -s tests -v` and
