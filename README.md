@@ -11,8 +11,6 @@ Simulated telemetry. No real hardware is controlled.
 
 ## Table of contents
 
-- [Comprehensive PRD standard](docs/prd-standard.md)
-
 1. [Product definition](docs/01-product-definition.md)
 2. [Business case](docs/02-business-case.md)
 3. [Scope](docs/03-scope.md)
@@ -584,7 +582,6 @@ deployment design or roadmap, labelled as such.
 
 ## Documents
 
-- [Comprehensive PRD standard](docs/prd-standard.md)
 - [Product definition](docs/01-product-definition.md)
 - [Business case](docs/02-business-case.md)
 - [Scope](docs/03-scope.md)

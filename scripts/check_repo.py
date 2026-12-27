@@ -1,5 +1,5 @@
 # Author: Victor Ibhafidon
-# Purpose: Repository checks for script headers, excluded wording, data model drift and the comprehensive PRD standard before every push.
+# Purpose: Repository checks for script headers, excluded wording, data model drift and product documents before every push.
 # Connections: Run by CI (.github/workflows/ci.yml) and manually before commits; calls scripts/generate_data_model.py --check and verifies README table of contents against docs/.
 """Fail if headers, wording, data model, PRD documents, table of contents or system design diagrams drift."""
 import re
@@ -13,13 +13,12 @@ EXCLUDED = ["bastion", "interview", "portfolio", "co-authored", "collaborat"]
 BANNED = [
     "build week", "finish gate", "christmas", "directed by", "prd audit",
     "deliverables checklist", "direct-upload redeploy was blocked",
-    "day 1", "day 2", "day 3", "day 4",
+    "day 1", "day 2", "day 3", "day 4", "prd-standard",
 ]
 HEADER_FIELDS = ["Author: Victor Ibhafidon", "Purpose:", "Connections:"]
 SCRIPT_SUFFIXES = {".py", ".js", ".sh"}
 TEXT_SUFFIXES = {".py", ".js", ".md", ".html", ".css", ".yml", ".yaml", ".json", ".toml", ".svg", ".dbml"}
 PRD_DOCS = [
-    "docs/prd-standard.md",
     "docs/01-product-definition.md",
     "docs/02-business-case.md",
     "docs/03-scope.md",
@@ -68,22 +67,22 @@ def main() -> int:
     )
     if drift.returncode != 0:
         problems.append(drift.stdout.strip() or drift.stderr.strip())
-    problems.extend(check_prd_standard())
+    problems.extend(check_documents())
     if problems:
         print("\n".join(problems))
         return 1
     print("repo checks passed: headers present, no excluded wording, no em dashes, "
-          "data model in sync, PRD documents and table of contents complete, "
+          "data model in sync, documents and table of contents complete, "
           "HLD and LLD diagrams present")
     return 0
 
 
-def check_prd_standard() -> list[str]:
-    """Enforce the comprehensive PRD standard from docs/prd-standard.md."""
+def check_documents() -> list[str]:
+    """Check product documents, table of contents and system design diagrams."""
     problems: list[str] = []
     for doc in PRD_DOCS:
         if not (ROOT / doc).is_file():
-            problems.append(f"PRD document missing: {doc}")
+            problems.append(f"document missing: {doc}")
     readme_path = ROOT / "README.md"
     if not readme_path.is_file():
         return problems + ["README.md missing"]

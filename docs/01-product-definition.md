@@ -22,10 +22,10 @@ Implemented in this release: a deterministic simulated fleet of 128 GPUs across 
 
 Customer deployment design: a node agent with real NVML writes, signed policies, PostgreSQL with row-level security, and facility adapters. Roadmap: Slurm join, AMD and Intel adapters, and grid signal response.
 
-## Evidence discipline
+## Measurement basis
 
 Measured means a cumulative counter delta. Attributed means a declared share of a measured total. Estimated means a model, a power-sample integration, a forecast or a carbon figure, each with its method shown. Counter resets are reported unavailable, never silently interpolated. Cost inherits the energy basis. Carbon is always estimated with a sourced, dated factor.
 
-## Known, Assumed, Missing, Conflicting
+## Assumptions and open questions
 
 Known: the simulated build, its tests and its live evaluation exist as described. Assumed: [Assumption] buyers will start read-only and enable control only after a measured pilot. Missing: [Open question] which GPU models, drivers and schedulers a first deployment must support. Conflicting: saving energy and reusing saved power for more compute pull in opposite directions, so both absolute energy and efficiency are reported and never double counted.
