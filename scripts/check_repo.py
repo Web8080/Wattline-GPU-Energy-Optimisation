@@ -112,6 +112,10 @@ def check_documents() -> list[str]:
         for target in re.findall(r"\]\((docs/[^)#]+)\)", toc):
             if not (ROOT / target).is_file():
                 problems.append(f"README table of contents link broken: {target}")
+    for heading in ("## Quick start", "## Honest limitations",
+                    "## Roadmap", "## Contributing and support"):
+        if heading not in readme:
+            problems.append(f"README: {heading[3:]} section missing")
     if "## System design" not in readme:
         problems.append("README: System design section missing")
     if "flowchart" not in readme:
